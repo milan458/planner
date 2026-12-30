@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
-import { Screen } from "@/components/shell/Screen";
-import { Card } from "@/components/ui/Card";
+import { CheckinBoard } from "@/components/checkin/CheckinBoard";
+import { barProps } from "@/components/shell/Screen";
+import { newCheckin, readCheckin } from "@/lib/data/checkin";
+import { dataset, load } from "@/lib/server";
 
 export const metadata: Metadata = { title: "Check-in" };
 
 export default function CheckInPage() {
+  const { db, settings, now } = load();
   return (
-    <Screen verdict="Check-in." fact="This screen arrives in stage 3.">
-      <Card label="Not built yet" className="col-span-12 min-h-[640px] max-phone:col-span-1">
-        <p className="max-w-[60ch] text-mut">Water, bedtime, energy, supplements, protein and caffeine, with an estimate for tomorrow.</p>
-      </Card>
-    </Screen>
+    <CheckinBoard
+      // A new day starts a new board.
+      key={now.date}
+      bar={barProps()}
+      initial={readCheckin(db, now.date) ?? newCheckin(db, now.date)}
+      nowHour={now.hour}
+      readiness={dataset().derived.get(now.date)?.readiness ?? null}
+      goals={{ waterMl: settings.waterGoalMl, proteinG: settings.proteinGoalG, sleepMin: settings.sleepGoalMin, supplements: settings.supplements }}
+    />
   );
 }

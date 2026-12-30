@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { useShowcase } from "./Window";
 
-type Props = { verdict: ReactNode; fact: ReactNode; date: string; dateLabel: string; state: string; tone: "plain" | "warn" };
+export type BarProps = { date: string; dateLabel: string; state: string; tone: "plain" | "warn" };
+type Props = BarProps & { verdict: ReactNode; fact: ReactNode };
 
 /** Headline pattern: a short verdict in full ink, then the supporting fact in muted ink. */
 export function TopBar({ verdict, fact, date, dateLabel, state, tone }: Props) {

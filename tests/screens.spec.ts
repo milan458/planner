@@ -10,6 +10,8 @@ for (const name of screens) {
   test(`${name}: clean console, nothing off this computer, no sideways scroll`, async ({ page }, info) => {
     const problems: string[] = [];
     page.on("console", (m) => {
+      // The test machine's software graphics driver, commenting on the screenshot itself.
+      if (m.text().includes("GPU stall due to ReadPixels")) return;
       if (m.type() === "error" || m.type() === "warning") problems.push(m.text());
     });
     page.on("pageerror", (e) => problems.push(e.message));

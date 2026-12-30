@@ -106,3 +106,17 @@ export const window60 = <T>(byDate: Map<string, T>, date: string, pick: (day: T)
     const day = byDate.get(d);
     return day ? pick(day) : null;
   });
+
+const HALF_LIFE_HOURS = 5;
+/** Caffeine still in the body at an hour of the day. Hours past midnight run on: 25 is 1 AM. */
+export const caffeineAt = (cups: { t: number; mg: number }[], hour: number) =>
+  cups.reduce((sum, c) => sum + (hour >= c.t ? c.mg * 0.5 ** ((hour - c.t) / HALF_LIFE_HOURS) : 0), 0);
+
+export const hoursInBed = (bedtime: number, wake: number) => (wake - bedtime + 24) % 24;
+/** A bedtime after midnight belongs to the same evening. */
+export const eveningHour = (bedtime: number) => (bedtime < 12 ? bedtime + 24 : bedtime);
+
+/** A rough guess at tomorrow's readiness. Always shown as an estimate. */
+export function tomorrowEstimate({ hours, caffeine, energy }: { hours: number; caffeine: number; energy: number | null }) {
+  return Math.round(clamp(52 + Math.min(hours, 9) * 3.6 - caffeine * 0.08 + ((energy ?? 3) - 3), 40, 99));
+}

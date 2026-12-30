@@ -19,7 +19,9 @@ export default defineConfig({
     env: { DAYLINE_DEMO: "1", DAYLINE_HOME: home },
   },
   projects: [
-    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
-    { name: "phone", use: { viewport: { width: 390, height: 844 } } },
+    { name: "desktop", testIgnore: /\.changes\./, use: { viewport: { width: 1440, height: 900 } } },
+    { name: "phone", testIgnore: /\.changes\./, use: { viewport: { width: 390, height: 844 } } },
+    // Tests that change the shared sample data run last, one after another.
+    { name: "changes", testMatch: /\.changes\./, dependencies: ["desktop", "phone"], fullyParallel: false, workers: 1, use: { viewport: { width: 1440, height: 900 } } },
   ],
 });
