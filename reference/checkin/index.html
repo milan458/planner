@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-in, five themes</title>
+<meta name="claude:search" content="An interactive health check-in dashboard prototype shown in six switchable visual themes: Aurora glass, Daylight, Ember, Clay, Ink and Midnight. You log water, supplements, protein, caffeine, bedtime and energy, with 3D objects that respond, and see an estimate for tomorrow. All figures are sample data. A design exploration for a personal health and habit tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter+Tight:wght@400;500;600&family=Inter:wght@300;400;500;600&family=Nunito:wght@600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens per theme. a-d are the four card tones; text inside a card derives from its own ink. */
+body[data-theme=aurora]{--bg:radial-gradient(60% 80% at 12% 0%,rgba(130,210,215,.38),transparent 60%),radial-gradient(50% 70% at 88% 28%,rgba(96,146,228,.5),transparent 65%),radial-gradient(70% 60% at 50% 112%,rgba(150,208,240,.38),transparent 60%),linear-gradient(160deg,#2A3D5A,#3F5A7C 45%,#283955);--ink:#EEF5FF;--acc:#FFFFFF;--acc-ink:#0C2148;--bd:1.5px solid rgba(165,218,255,.85);--sh:inset 0 1px 0 rgba(255,255,255,.22),0 0 20px rgba(120,200,255,.42),0 16px 32px rgba(8,16,40,.38);--r:22px;--fd:Inter;--fw:300;--a:linear-gradient(160deg,rgba(18,42,92,.94),rgba(26,56,128,.9));--a-ink:#EEF5FF;--b:linear-gradient(160deg,rgba(26,70,98,.9),rgba(40,100,126,.84));--b-ink:#EEF5FF;--c:linear-gradient(160deg,rgba(40,46,128,.93),rgba(56,66,158,.88));--c-ink:#EEF5FF;--d:linear-gradient(160deg,rgba(160,198,238,.95),rgba(126,174,228,.93));--d-ink:#0C2148}
+body[data-theme=daylight]{--bg:linear-gradient(#BCDDF2 0 150px,#D5E9F5 150px 210px,#F4E2BF 210px 250px,#F4F1EA 250px);--ink:#14213D;--acc:#F2A541;--acc-ink:#14213D;--bd:0 solid transparent;--sh:0 1px 0 rgba(20,33,61,.08);--r:20px;--fd:'Space Grotesk';--fw:700;--a:#FFFFFF;--a-ink:#14213D;--b:#14213D;--b-ink:#FFFFFF;--c:#FFFFFF;--c-ink:#14213D;--d:#F7D9A6;--d-ink:#14213D}
+body[data-theme=ember]{--bg:radial-gradient(70% 60% at 82% 0%,#3A1D0E,transparent 60%),radial-gradient(60% 60% at 0% 100%,#2A1410,transparent 60%),#0C0A09;--ink:#F6EDE4;--acc:#FF9B54;--acc-ink:#1A0E06;--bd:1px solid rgba(255,190,130,.2);--sh:0 24px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,220,180,.08);--r:14px;--fd:Fraunces;--fw:400;--a:#171210;--a-ink:#F6EDE4;--b:#1E1613;--b-ink:#F6EDE4;--c:linear-gradient(160deg,#C96A2B,#8E3B16);--c-ink:#FFF4EA;--d:#171210;--d-ink:#F6EDE4}
+body[data-theme=clay]{--bg:linear-gradient(150deg,#E8E3FA,#FBE6DC 60%,#E3F3EC);--ink:#2B2550;--acc:#6A4DF5;--acc-ink:#FFFFFF;--bd:0 solid transparent;--sh:0 22px 34px rgba(110,90,170,.24),inset 0 -8px 14px rgba(60,40,120,.08),inset 0 8px 12px rgba(255,255,255,.75);--r:36px;--fd:Nunito;--fw:800;--a:#D9D2FF;--a-ink:#2B2550;--b:#CFF1E3;--b-ink:#1F3B33;--c:#FFD9C7;--c-ink:#4A2418;--d:#FFF0B8;--d-ink:#3F3310}
+body[data-theme=ink]{--bg:linear-gradient(rgba(17,17,17,.06) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,rgba(17,17,17,.06) 1px,transparent 1px) 0 0/32px 100%,#F3F2EE;--ink:#111111;--acc:#111111;--acc-ink:#D7FF3E;--bd:1.5px solid #111111;--sh:none;--r:6px;--fd:'Bricolage Grotesque';--fw:800;--a:#FFFFFF;--a-ink:#111111;--b:#111111;--b-ink:#F3F2EE;--c:#D7FF3E;--c-ink:#111111;--d:#FFFFFF;--d-ink:#111111}
+body[data-theme=midnight]{--bg:radial-gradient(55% 70% at 72% 8%,rgba(42,96,255,.6),transparent 62%),radial-gradient(45% 60% at 6% 96%,rgba(30,64,210,.5),transparent 60%),radial-gradient(28% 36% at 44% 46%,rgba(140,180,255,.16),transparent 70%),#04050A;--ink:#F4F6FB;--acc:#FF8A1F;--acc-ink:#160B00;--bd:1px solid rgba(255,255,255,.1);--sh:inset 0 1px 0 rgba(255,255,255,.08),0 22px 44px rgba(0,0,0,.55);--r:20px;--fd:'Inter Tight';--fw:500;--a:rgba(9,11,19,.74);--a-ink:#F4F6FB;--b:rgba(9,11,19,.74);--b-ink:#F4F6FB;--c:linear-gradient(160deg,rgba(44,76,180,.6),rgba(104,134,214,.34));--c-ink:#F4F6FB;--d:linear-gradient(160deg,#FFB766,#E66A12);--d-ink:#1B0E02;--orb:#2EE6B0}
+body[data-theme=aurora]{--orb:#7FC4EE}body[data-theme=daylight]{--orb:#F2A541}body[data-theme=ember]{--orb:#FF9B54}body[data-theme=clay]{--orb:#A996FF}body[data-theme=ink]{--orb:#D7FF3E}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);background-attachment:fixed;color:var(--ink);font:400 14px/1.4 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.mut{color:color-mix(in srgb,currentColor 74%,transparent)}
+.num{font-family:var(--fd),Inter,sans-serif;font-weight:var(--fw);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-theme="aurora">
+
+<style>
+.stage{min-height:100vh;padding:26px clamp(16px,3vw,34px) 22px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+h1{margin:6px 0 0;font:500 clamp(24px,3vw,34px)/1.1 var(--fd),Inter,sans-serif;letter-spacing:-.02em}
+h1 span{font-weight:300;opacity:.86}
+body[data-theme=ink] h1,body[data-theme=clay] h1,body[data-theme=daylight] h1{font-weight:800}
+body[data-theme=ink] h1 span,body[data-theme=clay] h1 span,body[data-theme=daylight] h1 span{font-weight:600}
+.themes{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);border:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.themes button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 8px;border:0;border-radius:999px;background:transparent;font-weight:500;cursor:pointer}
+.themes button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);font-weight:600}
+.themes i{width:22px;height:22px;border-radius:50%;border:1.5px solid color-mix(in srgb,currentColor 55%,transparent)}
+</style>
+<div class="stage">
+<header class="top">
+<div>
+<div style="font-size:13px">Wednesday, December 30 <span class="mut" style="margin-left:8px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 12%,transparent)">Sample data</span></div>
+<h1>Check in. <span><span id="goals">1</span> of 3 daily goals done.</span></h1>
+</div>
+<div class="themes" role="group" aria-label="Theme">
+<button data-t="aurora" aria-pressed="true"><i style="background:linear-gradient(135deg,#7FE0D8,#3D63C9)"></i>Aurora</button>
+<button data-t="daylight" aria-pressed="false"><i style="background:linear-gradient(#BCDDF2 50%,#F2A541 50%)"></i>Daylight</button>
+<button data-t="ember" aria-pressed="false"><i style="background:linear-gradient(135deg,#FF9B54,#2A1410)"></i>Ember</button>
+<button data-t="clay" aria-pressed="false"><i style="background:linear-gradient(135deg,#D9D2FF,#FFD9C7)"></i>Clay</button>
+<button data-t="ink" aria-pressed="false"><i style="background:linear-gradient(135deg,#111 50%,#D7FF3E 50%)"></i>Ink</button>
+<button data-t="midnight" aria-pressed="false"><i style="background:linear-gradient(135deg,#2A60FF,#04050A 60%,#FF8A1F)"></i>Midnight</button>
+</div>
+</header>
+
+<style>
+.bento{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,minmax(250px,1fr));gap:16px}
+.card{position:relative;min-width:0;overflow:hidden;padding:18px 20px;border-radius:var(--r);border:var(--bd);box-shadow:var(--sh);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:10px}
+.ca{background:var(--a);color:var(--a-ink)}.cb{background:var(--b);color:var(--b-ink)}.cc{background:var(--c);color:var(--c-ink)}.cd{background:var(--d);color:var(--d-ink)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hd b{font:600 15px var(--fd),Inter,sans-serif}
+.hd span{font-size:12px}
+.big{font-size:44px}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--acc);color:var(--acc-ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.ghost{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1.5px solid color-mix(in srgb,currentColor 45%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);font-weight:600;cursor:pointer}
+canvas.three{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fb{display:none}.no3d canvas.three{display:none}.no3d .fb{display:block}
+.w-water{grid-column:span 3}.w-night{grid-column:span 5}.w-energy{grid-column:span 4}.w-supp,.w-prot,.w-caf,.w-tom{grid-column:span 3}
+@media (max-width:1100px){.w-water,.w-energy,.w-supp,.w-prot,.w-caf,.w-tom{grid-column:span 6}.w-night{grid-column:span 12}.bento{grid-template-rows:none;grid-auto-rows:minmax(260px,auto)}}
+@media (max-width:620px){.bento > *{grid-column:span 12!important}}
+</style>
+<main class="bento">
+
+<section class="card ca w-water" id="cWater">
+<canvas class="three" id="glWater" aria-hidden="true"></canvas>
+<div class="hd"><b>Water</b></div>
+<div style="position:relative;max-width:52%"><span class="num big" id="waterL">1.4</span> <span class="mut">L</span><div class="mut" style="font-size:13px">of 2.4 L today</div>
+<div class="fb mut" style="margin-top:8px;font-size:12px">3D view is off in this browser</div></div>
+<div style="margin-top:auto;display:flex;gap:8px;position:relative"><button class="ghost" id="waterMinus" aria-label="Remove 250 millilitres">&minus;</button><button class="btn" id="waterPlus">+ 250 ml</button></div>
+</section>
+
+<style>
+.dial{position:relative;height:100%;max-height:210px;aspect-ratio:1;touch-action:none}
+.dial svg{width:100%;height:100%;overflow:visible}
+.knob{cursor:grab}
+</style>
+<section class="card cc w-night">
+<div class="hd"><b>Tonight</b><span class="mut">Drag either end</span></div>
+<div style="flex:1;min-height:0;display:flex;flex-wrap:wrap;align-items:center;gap:26px">
+<div class="dial"><svg id="dial" viewBox="0 0 200 200" role="img" aria-label="Sleep window dial">
+<circle cx="100" cy="100" r="84" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="18"/>
+<path id="arc" fill="none" stroke="currentColor" stroke-opacity=".78" stroke-width="18" stroke-linecap="round"/>
+<g id="ticks" stroke="currentColor" stroke-opacity=".6"></g>
+<g font-size="10" fill="currentColor" text-anchor="middle"><text x="100" y="50">12a</text><text x="152" y="104">6a</text><text x="100" y="150">12p</text><text x="48" y="104">6p</text></g>
+<g class="knob" id="kBed" tabindex="0" role="slider" aria-label="Bedtime"><circle r="11" fill="currentColor"/><path d="M-1 -5a5.5 5.5 0 1 0 5 8a4.5 4.5 0 0 1-5-8" fill="currentColor" style="filter:invert(1)"/></g>
+<g class="knob" id="kWake" tabindex="0" role="slider" aria-label="Wake time"><circle r="11" fill="currentColor"/><circle r="3.6" fill="currentColor" style="filter:invert(1)"/></g>
+</svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none"><span class="num" style="font-size:22px" id="dur">8h 00m</span></div></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div><div class="num" style="font-size:22px" id="bedT">10:45 PM</div><div class="mut" style="font-size:12px">Bedtime</div></div>
+<div><div class="num" style="font-size:22px" id="wakeT">6:45 AM</div><div class="mut" style="font-size:12px">Wake up</div></div>
+<div class="mut" style="font-size:13px" id="durNote">Right on your 8 hours.</div>
+</div></div>
+</section>
+
+<style>
+.blob{position:relative;width:96px;height:96px;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.blob i{position:absolute;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:47% 53% 50% 50%/52% 46% 54% 48%;animation:wob 7s ease-in-out infinite alternate}
+.blob i:nth-child(1){inset:-14px}.blob i:nth-child(2){inset:-6px;animation-duration:5s}
+.blob i:nth-child(3){inset:0;border:0;background:radial-gradient(circle at 35% 30%,#fff,color-mix(in srgb,var(--orb) 60%,#fff) 45%,var(--orb));box-shadow:0 10px 24px rgba(0,0,0,.28);animation-duration:9s}
+@keyframes wob{to{border-radius:53% 47% 46% 54%/46% 54% 48% 52%;transform:rotate(8deg)}}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,currentColor var(--p,50%),color-mix(in srgb,currentColor 22%,transparent) var(--p,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:color-mix(in srgb,currentColor 22%,transparent)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:999px;background:currentColor}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--acc);border:2px solid var(--acc-ink);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--acc);border:2px solid var(--acc-ink)}
+</style>
+<section class="card cb w-energy">
+<div class="hd"><b>Energy</b><label for="energy" class="mut" style="font-size:12px">How do you feel?</label></div>
+<div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px"><div class="blob" id="blob" aria-hidden="true"><i></i><i></i><i></i></div><div style="font:400 24px var(--fd),Inter,sans-serif" id="energyW">Good</div></div>
+<input type="range" id="energy" min="1" max="5" step="1" value="4">
+<div class="mut" style="text-align:center;font-size:13px" id="energyN">Enough in the tank for tonight's run.</div>
+</section>
+
+<style>
+.tiles{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
+.tiles button{position:relative;min-height:84px;border-radius:calc(var(--r)*.6);border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,currentColor 7%,transparent);display:flex;align-items:flex-end;justify-content:center;padding:8px;font-weight:500;font-size:13px;cursor:pointer}
+.tiles button[aria-pressed=true]{border:2px solid currentColor;background:color-mix(in srgb,currentColor 16%,transparent)}
+.tiles button[aria-pressed=true]::after{content:"Taken";position:absolute;top:8px;right:8px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--acc);color:var(--acc-ink)}
+</style>
+<section class="card cd w-supp" id="cSupp">
+<div class="hd"><b>Supplements</b><span class="mut"><span id="suppN">1</span> of 4</span></div>
+<div class="tiles"><canvas class="three" id="glPills" aria-hidden="true"></canvas>
+<button data-i="0" aria-pressed="true">Vitamin D</button><button data-i="1" aria-pressed="false">Magnesium</button><button data-i="2" aria-pressed="false">Omega-3</button><button data-i="3" aria-pressed="false">Creatine</button></div>
+</section>
+
+<section class="card ca w-prot" id="cProt">
+<canvas class="three" id="glProt" aria-hidden="true"></canvas>
+<div class="hd"><b>Protein</b></div>
+<div style="position:relative;max-width:54%"><span class="num big" id="protG">92</span> <span class="mut">g</span><div class="mut" style="font-size:13px">of 140 g today</div></div>
+<form id="protForm" style="margin-top:auto;position:relative;max-width:58%;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;gap:6px"><label for="protIn" style="position:absolute;left:-9999px">Grams of protein to add</label><input id="protIn" type="number" min="1" max="200" placeholder="0" style="width:100%;min-width:0;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);background:color-mix(in srgb,currentColor 8%,transparent)"><button class="btn" type="submit">Add</button></div>
+<div style="display:flex;gap:4px"><button type="button" class="ghost" data-g="10" style="flex:1;padding:0">+10</button><button type="button" class="ghost" data-g="20" style="flex:1;padding:0">+20</button><button type="button" class="ghost" data-g="30" style="flex:1;padding:0">+30</button></div>
+</form>
+</section>
+
+<section class="card cb w-caf">
+<div class="hd"><b>Caffeine</b><span class="mut">Tap a cup to remove</span></div>
+<div><span class="num" style="font-size:28px" id="cafMg">33</span> <span class="mut" style="font-size:13px">mg left at bedtime</span></div>
+<svg id="caf" viewBox="0 0 300 112" preserveAspectRatio="none" role="img" aria-label="Caffeine level through the day" style="flex:1;min-height:70px;width:100%;overflow:visible">
+<rect id="cafBed" y="6" height="86" fill="currentColor" fill-opacity=".14"/><line id="cafBedL" y1="6" y2="92" stroke="currentColor" stroke-dasharray="3 4"/>
+<path id="cafArea" fill="currentColor" fill-opacity=".22"/><path id="cafLine" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+<line x1="10" y1="92" x2="290" y2="92" stroke="currentColor" stroke-opacity=".5"/><g id="cups"></g>
+<g font-size="9" fill="currentColor" fill-opacity=".8"><text x="34" y="107">8a</text><text x="96" y="107">12p</text><text x="158" y="107">4p</text><text x="220" y="107">8p</text><text x="276" y="107">12a</text></g>
+</svg>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><button class="ghost" data-mg="95" style="border-radius:12px;line-height:1.15">+95<br><small style="font-weight:400">Coffee</small></button><button class="ghost" data-mg="63" style="border-radius:12px;line-height:1.15">+63<br><small style="font-weight:400">Espresso</small></button><button class="ghost" data-mg="47" style="border-radius:12px;line-height:1.15">+47<br><small style="font-weight:400">Tea</small></button></div>
+</section>
+
+<section class="card cc w-tom">
+<div class="hd"><b>Tomorrow</b><span class="mut">Estimate</span></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><span class="num big" id="tomR">80</span> <span class="mut">readiness</span><div class="mut" style="font-size:13px" id="tomN">2 below today</div></div><div aria-hidden="true" style="width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,color-mix(in srgb,currentColor 40%,#fff) 70%);box-shadow:0 0 22px color-mix(in srgb,currentColor 60%,transparent)"></div></div>
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;font-size:13px">
+<div><div style="display:flex;justify-content:space-between"><span>Tonight in bed</span><b id="tomS">8h 00m</b></div><div style="height:8px;margin-top:6px;border-radius:999px;background:color-mix(in srgb,currentColor 22%,transparent)"><div id="tomSb" style="height:8px;border-radius:999px;background:currentColor;width:80%"></div></div></div>
+<div><div style="display:flex;justify-content:space-between"><span>Caffeine at bedtime</span><b id="tomC">Low</b></div><div style="height:8px;margin-top:6px;border-radius:999px;background:color-mix(in srgb,currentColor 22%,transparent)"><div id="tomCb" style="height:8px;border-radius:999px;background:currentColor;width:20%"></div></div></div>
+<div class="mut" style="font-size:12px">A rough guess from sleep and caffeine. Not medical advice.</div>
+</div>
+</section>
+</main>
+
+<style>
+.nav{align-self:center;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px;border-radius:999px;border:var(--bd);box-shadow:var(--sh);background:var(--a);color:var(--a-ink)}
+.nav span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font-size:14px}
+.nav span[aria-current]{background:var(--acc);color:var(--acc-ink);font-weight:600}
+</style>
+<nav class="nav" aria-label="Screens, shown for context"><span>Today</span><span>Training</span><span aria-current="page">Check-in</span><span>Routes</span><span>Plan</span><span>Calendar</span><span>Sources</span></nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G = window.gsap || null;
+const tween = (obj, vars) => { if (G && !still) G.to(obj, vars); else { Object.assign(obj, Object.fromEntries(Object.entries(vars).filter(([k]) => !['duration', 'ease', 'onUpdate', 'delay'].includes(k)))); vars.onUpdate && vars.onUpdate(); } };
+
+// 3D colours per theme
+const PAL = {
+  aurora: { water: 0x6fc3ff, glass: 0xdff1ff, pills: [0x2f64c8, 0xe9edf2, 0x4db7f0, 0x5b8fe6], cap: 0x2f64c8, milk: 0xf4f7fb, key: 1.6 },
+  daylight: { water: 0x2e7fa8, glass: 0xffffff, pills: [0xf2a541, 0xf4f1ea, 0x0b5c66, 0x14213d], cap: 0xf2a541, milk: 0xfff6e6, key: 2.0 },
+  ember: { water: 0xff9b54, glass: 0xffe2c4, pills: [0xff9b54, 0xf6ede4, 0xc96a2b, 0x7a3a1a], cap: 0xc96a2b, milk: 0xf3dcc6, key: 1.3 },
+  clay: { water: 0x8ed8c0, glass: 0xffffff, pills: [0x6a4df5, 0xffd9c7, 0x8ed8c0, 0xffc94d], cap: 0x6a4df5, milk: 0xfffaf0, key: 2.0 },
+  midnight: { water: 0x2f7bff, glass: 0xffffff, pills: [0xff8a1f, 0xf4f6fb, 0x2ee6b0, 0x2f7bff], cap: 0xff8a1f, milk: 0xf4f6fb, key: 1.6 },
+  ink: { water: 0xd7ff3e, glass: 0xffffff, pills: [0x111111, 0xffffff, 0xd7ff3e, 0x111111], cap: 0x111111, milk: 0xf3f2ee, key: 2.0 },
+};
+const WATER_GOAL = 2400, PROT_GOAL = 140;
+let state = { theme: 'aurora', water: 1400, prot: 92, pills: [1, 0, 0, 0], bed: 22.75, wake: 6.75, energy: 4, cups: [{ t: 8, mg: 95 }, { t: 12.5, mg: 63 }] };
+const three = { ready: false, setLevel() {}, setProt() {}, pill() {}, recolor() {} };
+
+// ---------- helpers ----------
+const fmtT = (h) => { h = (h + 24) % 24; const m = Math.round((h % 1) * 60), hh = Math.floor(h); return `${((hh + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`; };
+const sleepH = () => (state.wake - state.bed + 24) % 24;
+const fmtD = (h) => `${Math.floor(h)}h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}m`;
+const bedAbs = () => (state.bed < 12 ? state.bed + 24 : state.bed);
+const cafAt = (t) => state.cups.reduce((s, c) => s + (t >= c.t ? c.mg * Math.pow(0.5, (t - c.t) / 5) : 0), 0);
+const shown = {};
+function count(id, to, fmt = (v) => Math.round(v)) {
+  const el = $(id), from = shown[id] ?? to; shown[id] = to;
+  if (!G || still || from === to) { el.textContent = fmt(to); return; }
+  const o = { v: from }; G.to(o, { v: to, duration: 0.7, ease: 'expo.out', onUpdate: () => (el.textContent = fmt(o.v)) });
+}
+
+// ---------- dial ----------
+const ang = (h) => (h / 24) * Math.PI * 2 - Math.PI / 2;
+const P = (h, r = 84) => [100 + r * Math.cos(ang(h)), 100 + r * Math.sin(ang(h))];
+$('ticks').innerHTML = Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2, r2 = i % 4 ? 63 : 67; return `<line x1="${100 + 57 * Math.cos(a)}" y1="${100 + 57 * Math.sin(a)}" x2="${100 + r2 * Math.cos(a)}" y2="${100 + r2 * Math.sin(a)}"/>`; }).join('');
+function drawDial() {
+  const [bx, by] = P(state.bed), [wx, wy] = P(state.wake), d = sleepH();
+  $('arc').setAttribute('d', `M${bx} ${by} A84 84 0 ${d > 12 ? 1 : 0} 1 ${wx} ${wy}`);
+  $('kBed').setAttribute('transform', `translate(${bx} ${by})`); $('kWake').setAttribute('transform', `translate(${wx} ${wy})`);
+  $('kBed').setAttribute('aria-valuetext', fmtT(state.bed)); $('kWake').setAttribute('aria-valuetext', fmtT(state.wake));
+  $('dur').textContent = fmtD(d); $('bedT').textContent = fmtT(state.bed); $('wakeT').textContent = fmtT(state.wake);
+  const diff = Math.round((d - 8) * 60);
+  $('durNote').textContent = diff === 0 ? 'Right on your 8 hours.' : `${Math.abs(diff)} minutes ${diff < 0 ? 'under' : 'over'} your 8 hours.`;
+}
+let drag = null;
+for (const [id, key] of [['kBed', 'bed'], ['kWake', 'wake']]) {
+  $(id).addEventListener('pointerdown', (e) => { drag = key; $('dial').setPointerCapture(e.pointerId); e.preventDefault(); });
+  $(id).addEventListener('keydown', (e) => { const s = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25 }[e.key]; if (s) { state[key] = (state[key] + s + 24) % 24; e.preventDefault(); render(); } });
+}
+$('dial').addEventListener('pointermove', (e) => {
+  if (!drag) return; const r = $('dial').getBoundingClientRect();
+  const a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+  state[drag] = Math.round((((a + Math.PI / 2) / (Math.PI * 2)) * 24 + 24) % 24 * 4) / 4; render();
+});
+$('dial').addEventListener('pointerup', () => (drag = null));
+
+// ---------- caffeine ----------
+const cx = (t) => 10 + ((Math.min(t, 24) - 6) / 18) * 280, cy = (mg) => 92 - Math.min(mg * 0.55, 84);
+function drawCaf() {
+  let d = ''; for (let t = 6; t <= 24.001; t += 0.25) d += `${t === 6 ? 'M' : 'L'}${cx(t).toFixed(1)} ${cy(cafAt(t)).toFixed(1)} `;
+  $('cafLine').setAttribute('d', d); $('cafArea').setAttribute('d', `${d}L290 92 L10 92 Z`);
+  const bx = cx(Math.min(bedAbs(), 24)); $('cafBed').setAttribute('x', bx); $('cafBed').setAttribute('width', Math.max(0, 290 - bx)); $('cafBedL').setAttribute('x1', bx); $('cafBedL').setAttribute('x2', bx);
+  $('cups').innerHTML = state.cups.map((c, i) => `<g data-cup="${i}" tabindex="0" role="button" aria-label="Remove ${c.mg} milligram cup at ${fmtT(c.t)}" style="cursor:pointer" transform="translate(${cx(c.t)} ${Math.min(cy(cafAt(c.t)) + 6, 86)})"><circle r="9" fill="currentColor"/><path d="M-4 -3h7v4a3.5 3.5 0 0 1-7 0zM3 -2h2v3h-2" fill="none" stroke="currentColor" stroke-width="1.3" style="filter:invert(1)"/></g>`).join('');
+}
+$('cups').addEventListener('click', (e) => { const g = e.target.closest('[data-cup]'); if (g) { state.cups.splice(+g.dataset.cup, 1); render(); } });
+$('cups').addEventListener('keydown', (e) => { const g = e.target.closest('[data-cup]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); state.cups.splice(+g.dataset.cup, 1); render(); } });
+document.querySelectorAll('[data-mg]').forEach((b) => b.addEventListener('click', () => { if (state.cups.length > 5) return; const last = state.cups.reduce((m, c) => Math.max(m, c.t), 13.5); state.cups.push({ t: Math.min(last + 1.5, 21), mg: +b.dataset.mg }); render(); }));
+
+// ---------- controls ----------
+$('waterPlus').onclick = () => { state.water = Math.min(state.water + 250, 3000); render(true); };
+$('waterMinus').onclick = () => { state.water = Math.max(state.water - 250, 0); render(true); };
+const addProt = (g) => { if (g > 0) { state.prot = Math.min(state.prot + g, 220); render(false, true); } };
+$('protForm').addEventListener('submit', (e) => { e.preventDefault(); addProt(+$('protIn').value || 0); $('protIn').value = ''; });
+document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => addProt(+b.dataset.g)));
+document.querySelectorAll('.tiles button').forEach((b) => (b.onclick = () => { const i = +b.dataset.i; state.pills[i] = state.pills[i] ? 0 : 1; three.pill(i, true); render(); }));
+$('energy').addEventListener('input', (e) => { state.energy = +e.target.value; render(); });
+document.querySelectorAll('.themes button').forEach((b) => (b.onclick = () => setTheme(b.dataset.t, true)));
+
+function setTheme(t, animate) {
+  state.theme = t; document.body.dataset.theme = t;
+  document.querySelectorAll('.themes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t));
+  three.recolor(PAL[t]);
+  if (animate && G && !still) G.fromTo('.card', { y: 22, opacity: 0, filter: 'blur(10px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.05, clearProps: 'filter,transform' });
+}
+
+function render(slosh, shake) {
+  count('waterL', state.water / 1000, (v) => v.toFixed(1)); count('protG', state.prot);
+  three.setLevel(state.water / 3000, slosh); three.setProt(Math.min(state.prot / 160, 1), shake);
+  const taken = state.pills.reduce((a, b) => a + b, 0); $('suppN').textContent = taken;
+  document.querySelectorAll('.tiles button').forEach((b) => b.setAttribute('aria-pressed', !!state.pills[+b.dataset.i]));
+  $('goals').textContent = (state.water >= WATER_GOAL) + (state.prot >= PROT_GOAL) + (taken === 4);
+  const E = [['Drained', 'Keep tonight easy or skip it.'], ['Low', 'A short easy session at most.'], ['Okay', 'Fine for an easy run.'], ['Good', "Enough in the tank for tonight's run."], ['Great', 'A good day to push.']][state.energy - 1];
+  $('energyW').textContent = E[0]; $('energyN').textContent = E[1]; $('energy').style.setProperty('--p', `${(state.energy - 1) * 25}%`); $('blob').style.transform = `scale(${0.7 + state.energy * 0.1})`;
+  drawDial(); drawCaf();
+  const mg = cafAt(bedAbs()), sh = sleepH(); count('cafMg', mg);
+  const est = Math.max(40, Math.min(99, Math.round(52 + Math.min(sh, 9) * 3.6 - mg * 0.08 + (state.energy - 3))));
+  count('tomR', est); $('tomN').textContent = est === 82 ? 'Same as today' : `${Math.abs(est - 82)} ${est < 82 ? 'below' : 'above'} today`;
+  $('tomS').textContent = fmtD(sh); $('tomSb').style.width = `${Math.min(sh / 10, 1) * 100}%`;
+  $('tomC').textContent = mg < 40 ? 'Low' : mg < 90 ? 'Some' : 'High'; $('tomCb').style.width = `${Math.min(mg / 150, 1) * 100}%`;
+}
+
+// ---------- boot, with state kept across reloads ----------
+function start(saved) {
+  if (saved && saved.theme) state = { ...state, ...saved };
+  window.claude?.hot?.snapshot(() => state);
+  $('energy').value = state.energy; setTheme(state.theme, false); render();
+  if (G && !still) G.from('.card', { y: 26, opacity: 0, filter: 'blur(10px)', duration: 0.9, ease: 'expo.out', stagger: 0.07, clearProps: 'filter,transform' });
+  init3D();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+// ---------- 3D objects ----------
+async function init3D() {
+  let THREE, RoomEnvironment;
+  try { THREE = await import('three'); ({ RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js')); } catch (e) { document.body.classList.add('no3d'); return; }
+  const views = [];
+  function view(canvas, ortho) {
+    let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch (e) { return null; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.localClippingEnabled = true;
+    const scene = new THREE.Scene(); scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(key);
+    const camera = ortho ? new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 50) : new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+    camera.position.set(0, ortho ? 2.2 : 1.5, 9); camera.lookAt(0, 0, 0);
+    const v = { renderer, scene, camera, key, ortho, tick: [] };
+    new ResizeObserver(() => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); if (ortho) { camera.left = -2 * (w / h); camera.right = 2 * (w / h); } else camera.aspect = w / h; camera.updateProjectionMatrix(); v.layout && v.layout(w, h); }).observe(canvas);
+    views.push(v); return v;
+  }
+  const glassMat = () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false });
+  // A tapered vessel whose liquid is cut by a world-level plane, so it stays level when the vessel tilts.
+  function vessel(v, { rb, rt, h, liquid }) {
+    const g = new THREE.Group(), y0 = -h / 2; v.scene.add(g);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 64, 1, true), glassMat()); const base = new THREE.Mesh(new THREE.CylinderGeometry(rb, rb * 0.96, 0.08, 64), glassMat()); base.position.y = y0;
+    const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+    const liqMat = new THREE.MeshStandardMaterial({ color: liquid, roughness: 0.15, metalness: 0, clippingPlanes: [plane], side: THREE.DoubleSide });
+    const liq = new THREE.Mesh(new THREE.CylinderGeometry(rt * 0.94, rb * 0.94, h - 0.1, 64), liqMat); liq.position.y = 0.05;
+    const top = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshStandardMaterial({ color: liquid, roughness: 0.05, emissive: liquid, emissiveIntensity: 0.25 })); top.rotation.x = -Math.PI / 2; v.scene.add(top);
+    wall.renderOrder = 2; base.renderOrder = 2; g.add(liq, wall, base);
+    const o = { g, liqMat, topMat: top.material, lvl: 0.0001, wall, base };
+    o.apply = () => { const y = y0 + 0.1 + o.lvl * (h - 0.2) + g.position.y; plane.constant = y; top.position.set(g.position.x, y - 0.002, 0); top.scale.setScalar((rb + (rt - rb) * o.lvl) * 0.94); top.visible = o.lvl > 0.01; };
+    o.set = (lvl, wobble) => { tween(o, { lvl: Math.max(lvl, 0.0001), duration: 1.1, ease: 'elastic.out(1,0.7)', onUpdate: o.apply }); if (wobble && G && !still) G.fromTo(g.rotation, { z: 0.14 }, { z: 0, duration: 1.6, ease: 'elastic.out(1,0.25)' }); };
+    o.color = (c) => { liqMat.color.set(c); o.topMat.color.set(c); o.topMat.emissive.set(c); };
+    return o;
+  }
+  // Water glass
+  const vw = view($('glWater'));
+  if (!vw) { document.body.classList.add('no3d'); return; }
+  const glass = vessel(vw, { rb: 0.62, rt: 0.86, h: 2.1, liquid: PAL.aurora.water });
+  vw.layout = (w, h) => { glass.g.position.set(1.05 * Math.min(w / h, 1.3), -0.15, 0); glass.apply(); };
+  three.setLevel = (l, s) => glass.set(l, s);
+  // Protein shaker
+  const vp = view($('glProt'));
+  vp.camera.position.set(0, 1.7, 11.5); vp.camera.lookAt(0, 0.15, 0);
+  const shaker = vessel(vp, { rb: 0.6, rt: 0.72, h: 2.0, liquid: PAL.aurora.milk });
+  const capMat = new THREE.MeshStandardMaterial({ color: PAL.aurora.cap, roughness: 0.35 });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.42, 64), capMat); cap.position.y = 1.2;
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.24, 32), new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.4 })); spout.position.set(0.2, 1.52, 0);
+  shaker.g.add(cap, spout);
+  vp.layout = (w, h) => { shaker.g.position.set(1.5 * Math.min(w / h, 1.3), -0.1, 0); shaker.apply(); };
+  three.setProt = (l, s) => { shaker.set(l, false); if (s && G && !still) G.fromTo(shaker.g.rotation, { z: -0.2 }, { z: 0, duration: 1.2, ease: 'elastic.out(1,0.3)' }); };
+  // Pills, one per tile, on a flat camera so they line up with the buttons
+  const vs = view($('glPills'), true); const pills = [];
+  const std = (c, r = 0.25) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, clearcoat: 1, clearcoatRoughness: 0.1 });
+  function capsule(c1, c2) { const g = new THREE.Group(); const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.5, 8, 24), std(c1)); a.position.y = 0.2; const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.5, 8, 24), std(c2)); b.position.y = -0.2; g.add(a, b); g.userData.tint = [a.material]; g.rotation.z = 0.6; return g; }
+  function build(p) {
+    pills.forEach((x) => vs.scene.remove(x)); pills.length = 0;
+    const tab = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.2, 48), std(p.pills[1], 0.5)); tab.rotation.x = 1.1; tab.userData.tint = [];
+    const gel = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), std(p.pills[2], 0.05)); gel.scale.set(1.5, 0.85, 0.85); gel.rotation.z = -0.4; gel.userData.tint = [];
+    pills.push(capsule(p.pills[0], 0xf4f7fb), tab, gel, capsule(0xf4f7fb, p.pills[3])); pills.forEach((x) => vs.scene.add(x)); place();
+  }
+  let asp = 1; function place() { pills.forEach((x, i) => { x.position.x = (i % 2 ? 1 : -1) * asp; x.userData.y = (i < 2 ? 1 : -1) * 1.0 + 0.25; x.position.y = x.userData.y; x.scale.setScalar(state.pills[i] ? 0.72 : 1); }); }
+  vs.layout = (w, h) => { asp = w / h; place(); };
+  three.pill = (i, hop) => { const x = pills[i]; if (!x) return; const s = state.pills[i] ? 0.72 : 1; if (hop && G && !still) { G.to(x.position, { y: x.userData.y + 0.5, duration: 0.22, ease: 'power2.out', yoyo: true, repeat: 1 }); G.to(x.rotation, { y: x.rotation.y + Math.PI * 2, duration: 0.7, ease: 'expo.out' }); G.to(x.scale, { x: s, y: s, z: s, duration: 0.5, ease: 'back.out(2)' }); } else x.scale.setScalar(s); };
+  three.recolor = (p) => { glass.color(p.water); shaker.color(p.milk); capMat.color.set(p.cap); [glass, shaker].forEach((o) => { o.wall.material.color.set(p.glass); o.base.material.color.set(p.glass); }); views.forEach((v) => (v.key.intensity = p.key)); build(p); };
+  three.recolor(PAL[state.theme]); three.ready = true; glass.set(state.water / 3000); shaker.set(Math.min(state.prot / 160, 1));
+  // Pointer tilt, then one render loop for all three views
+  let tx = 0, ty = 0; addEventListener('pointermove', (e) => { tx = (e.clientX / innerWidth - 0.5) * 0.5; ty = (e.clientY / innerHeight - 0.5) * 0.25; });
+  let t0 = performance.now();
+  (function loop(now) {
+    requestAnimationFrame(loop); if (document.hidden) return; const t = (now - t0) / 1000;
+    for (const o of [glass, shaker]) { o.g.rotation.y += (tx - o.g.rotation.y) * 0.06; o.g.rotation.x += (ty - o.g.rotation.x) * 0.06; }
+    if (!still) pills.forEach((x, i) => { x.rotation.y += 0.006; x.rotation.x = Math.sin(t * 1.2 + i) * 0.12 + (i === 1 ? 1.1 : 0); });
+    views.forEach((v) => v.renderer.render(v.scene, v.camera));
+  })(t0);
+}
+</script>
+</body>
+</html>

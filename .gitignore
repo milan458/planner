@@ -1,0 +1,14 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+screenshots/
+
+# Personal data and keys never enter git
+/data/
+*.sqlite*
+*.db
+.env*
+secrets*
