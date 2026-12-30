@@ -1,0 +1,68 @@
+// One row per brand everywhere: values from different brands are stored side by
+// side and only chosen between when they are read (see lib/data/dataset.ts).
+export const SCHEMA_VERSION = 1;
+
+export const schema = `
+CREATE TABLE daily (
+  date TEXT NOT NULL, source TEXT NOT NULL,
+  hrv REAL, resting_hr REAL, overnight_low REAL, breathing REAL, oxygen REAL, steps INTEGER,
+  PRIMARY KEY (date, source)
+) STRICT;
+
+CREATE TABLE sleep (
+  date TEXT NOT NULL, source TEXT NOT NULL,          -- filed under the wake-up date
+  start TEXT NOT NULL, end TEXT NOT NULL,            -- local time with offset
+  deep REAL, rem REAL, light REAL, awake REAL,       -- minutes
+  asleep REAL,                                       -- total, for bands that give no stages
+  PRIMARY KEY (date, source)
+) STRICT;
+
+CREATE TABLE workout (
+  id TEXT PRIMARY KEY,                               -- "<source>:<the brand's own id>"
+  source TEXT NOT NULL, date TEXT NOT NULL, start TEXT NOT NULL,
+  type TEXT NOT NULL, name TEXT NOT NULL,
+  duration_s REAL NOT NULL, distance_m REAL, ascent_m REAL,
+  avg_hr REAL, max_hr REAL,
+  route_state TEXT NOT NULL DEFAULT 'none'           -- none | wanted | done
+) STRICT;
+CREATE INDEX workout_date ON workout(date);
+
+CREATE TABLE route_point (
+  workout_id TEXT NOT NULL REFERENCES workout(id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
+  t REAL NOT NULL,                                   -- seconds since the start
+  ele REAL, pace REAL,                               -- metres, seconds per km
+  PRIMARY KEY (workout_id, seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE strength_set (
+  id INTEGER PRIMARY KEY, date TEXT NOT NULL, workout_id TEXT,
+  exercise TEXT NOT NULL, sets INTEGER NOT NULL, reps INTEGER NOT NULL, weight_kg REAL
+) STRICT;
+CREATE INDEX strength_date ON strength_set(date);
+
+CREATE TABLE checkin (
+  date TEXT PRIMARY KEY, water_ml INTEGER NOT NULL, protein_g INTEGER NOT NULL,
+  supplements TEXT NOT NULL, cups TEXT NOT NULL,     -- JSON
+  bedtime REAL NOT NULL, wake REAL NOT NULL,         -- hour of the day
+  energy INTEGER                                     -- 1 to 5, null until answered
+) STRICT;
+
+CREATE TABLE plan_session (
+  id INTEGER PRIMARY KEY, date TEXT NOT NULL, time REAL, type TEXT NOT NULL,
+  title TEXT NOT NULL, note TEXT,
+  distance_m REAL, duration_s REAL, target_hr INTEGER,
+  workout_id TEXT
+) STRICT;
+CREATE INDEX plan_date ON plan_session(date);
+
+CREATE TABLE source (
+  id TEXT PRIMARY KEY,
+  state TEXT NOT NULL,                               -- connected | reconnect | waiting
+  connected_at TEXT NOT NULL, last_success TEXT, newest_reading TEXT, key_expiry TEXT,
+  message TEXT, retry_after TEXT,
+  progress TEXT                                      -- JSON: how far the first load has got
+) STRICT;
+
+CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+`;

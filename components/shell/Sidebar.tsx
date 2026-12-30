@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { Chip } from "@/components/ui/Chip";
 import { screens } from "./nav";
 
-type Props = { name: string; goal: string; syncedAt: string };
+type Props = { name: string; goal: string; synced: string | null };
 
-export function Sidebar({ name, goal, syncedAt }: Props) {
+export function Sidebar({ name, goal, synced }: Props) {
   const path = usePathname();
 
   return (
@@ -46,8 +46,8 @@ export function Sidebar({ name, goal, syncedAt }: Props) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-2 rounded-[18px] border border-line bg-linear-160 from-blue/28 to-mint/14 p-3.5 max-shell:hidden">
-        <Chip tone="good" className="self-start">
-          Synced {syncedAt}
+        <Chip tone={synced ? "good" : "plain"} className="self-start">
+          {synced ?? "Not synced yet"}
         </Chip>
         <div className="font-display text-[15px] leading-[normal] font-medium">{name}</div>
         <div className="text-xs text-mut">{goal}</div>

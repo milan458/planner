@@ -115,6 +115,32 @@
   }
 }
 
+/* Cards wait, unseen, for their entrance. Without scripting they simply show. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-entrance="wait"] [data-card] {
+    opacity: 0;
+  }
+}
+
+.zoom-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(3, 4, 10, 0.72);
+  /* The shadow covers the rest of the page without adding anything to scroll to. */
+  box-shadow: 0 0 0 200vmax rgba(3, 4, 10, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.zoom-shade[data-on="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+[data-zoomed] {
+  background: #0a0d18;
+}
+
 @keyframes drift {
   to {
     transform: translate(4vw, 3vw) scale(1.08);
