@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 
 const [command, ...rest] = process.argv.slice(2);
 const bin = createRequire(import.meta.url).resolve("next/dist/bin/next");
-const host = command === "build" ? [] : ["--hostname", "127.0.0.1"];
+const host = command === "build" ? [] : ["--hostname", "127.0.0.1", ...(rest.includes("--port") ? [] : ["--port", process.env.DAYLINE_PORT ?? "4321"])];
 
 const child = spawn(process.execPath, [bin, command, ...rest, ...host], {
   stdio: "inherit",

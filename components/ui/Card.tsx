@@ -20,7 +20,7 @@ export function Card({ label, note, noteTone = "mut", className = "", style, chi
       style={style}
       className={`relative flex min-w-0 flex-col gap-2.5 overflow-hidden rounded-card border border-line bg-panel p-[18px] shadow-card ${className}`}
     >
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex min-h-[1lh] items-center justify-between gap-2.5">
         <h2 className="font-display leading-[normal] font-medium">{label}</h2>
         {note && <span className={`text-right text-xs ${tones[noteTone]}`}>{note}</span>}
       </div>

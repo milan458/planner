@@ -3,16 +3,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const port = 3417;
+const port = Number(process.env.DAYLINE_TEST_PORT ?? 3417);
 const home = (process.env.DAYLINE_TEST_HOME ??= mkdtempSync(join(tmpdir(), "dayline-test-")));
 
 export default defineConfig({
   testDir: "tests",
+  testMatch: "**/*.spec.ts",
   fullyParallel: true,
   workers: 4,
   use: { baseURL: `http://127.0.0.1:${port}` },
   webServer: {
-    command: `npm run build && npm run start -- --port ${port}`,
+    // DAYLINE_BUILT skips the build when one is already there, so parts of the suite can run side by side.
+    command: `${process.env.DAYLINE_BUILT ? "" : "npm run build && "}npm run start -- --port ${port}`,
     url: `http://127.0.0.1:${port}/today`,
     timeout: 180_000,
     // A throwaway home, so tests never see or touch your own data.

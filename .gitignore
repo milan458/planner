@@ -11,4 +11,4 @@ screenshots/
 *.sqlite*
 *.db
 .env*
-secrets*
+secrets*.json*

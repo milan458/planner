@@ -178,9 +178,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
       <Card label="Month distance" note={v.runAhead ? `${distance(v.runAhead, units)} ${units} still planned` : undefined} className={`${span4} max-wide:col-span-12! min-h-[230px] max-phone:col-span-1!`}>
         <p className="text-mut">
-          <span className="num text-[30px] text-ink">{distance(v.run, units)}</span> {units} run{v.ride ? `, ${distance(v.ride, units)} ${units} ridden` : ""}
+          <span className="num text-[30px] text-ink">{v.hasRuns ? distance(v.run, units) : "–"}</span> {units} run{v.ride ? `, ${distance(v.ride, units)} ${units} ridden` : ""}
         </p>
-        {thisMonth.length > 1 || lastMonth.length > 1 ? (
+        {v.hasRuns && (thisMonth.length > 1 || lastMonth.length > 1) ? (
           <LineChart
             min={0}
             label={`Distance run so far this month: ${distance(v.run, units)} ${units}.${lastMonth.length ? ` ${lastName} ended on ${lastMonth.at(-1)!.toFixed(0)} ${units}.` : ""}`}
@@ -197,7 +197,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         ) : (
           <Gap>No runs in {monthName(month)} yet.</Gap>
         )}
-        {lastMonth.length > 0 && (
+        {v.hasRuns && lastMonth.length > 0 && (
           <p aria-hidden="true" className="flex gap-4 text-xs text-mut">
             <span className="flex items-center gap-1.5">
               <i className="h-0.5 w-3.5 bg-blue" /> {monthName(month)}

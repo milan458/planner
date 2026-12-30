@@ -198,8 +198,8 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
 
         <Card label="Tomorrow" note="Estimate" className={`${span3} min-h-[350px]`}>
           <div>
-            <Count value={estimate} className="num text-[44px]" /> <span className="text-mut">readiness</span>
-            <p className="text-[13px] text-mut">{diff == null ? "No score today to compare with" : diff === 0 ? "Same as today" : `${Math.abs(diff)} ${diff < 0 ? "below" : "above"} today`}</p>
+            {readiness == null ? <span className="num text-[44px] text-mut">–</span> : <Count value={estimate} className="num text-[44px]" />} <span className="text-mut">readiness</span>
+            <p className="text-[13px] text-mut">{diff == null ? "This guess starts from today’s score, and there is none yet." : diff === 0 ? "Same as today" : `${Math.abs(diff)} ${diff < 0 ? "below" : "above"} today`}</p>
           </div>
           <div className="mt-auto flex flex-col gap-3 text-[13px]">
             <Meter name="Tonight in bed" value={hm(inBed * 60)} share={inBed / 10} />

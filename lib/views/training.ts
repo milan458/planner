@@ -26,7 +26,7 @@ export function trainingView(data: Dataset, settings: Settings, setsByDate: Map<
   const diff = usual ? Math.round((last7 / usual - 1) * 100) : null;
   const fact =
     ratio == null || diff == null
-      ? "Fitness needs two weeks of workouts with heart rate."
+      ? "Fitness needs two weeks of workouts."
       : `The last 7 days are ${diff === 0 ? "right on" : `${Math.abs(diff)}% ${diff > 0 ? "over" : "under"}`} your usual week.`;
 
   const span = dateRange(addDays(today, -83), today);
@@ -68,6 +68,6 @@ export function trainingView(data: Dataset, settings: Settings, setsByDate: Map<
         load: load == null ? null : Math.round(load), hr: w.avgHr == null ? null : Math.round(w.avgHr),
       };
     }),
-    summary: `${plural(recent.length, "workout")} in the last 14 days`,
+    summary: !workouts.length ? undefined : `${plural(recent.length, "workout")} in the last 14 days`,
   };
 }

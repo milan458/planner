@@ -11,7 +11,7 @@ export function AutoRefresh() {
   useEffect(() => {
     let last = Date.now();
     const refresh = () => {
-      if (document.hidden || Date.now() - last < 60_000) return;
+      if (document.hidden || Date.now() - last < 5_000) return;
       last = Date.now();
       router.refresh();
     };

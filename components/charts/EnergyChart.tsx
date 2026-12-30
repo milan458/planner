@@ -26,6 +26,7 @@ export function EnergyChart({ values, now, windDown }: Props) {
   const past = smooth([...hours.filter((h) => h.hour < seen).map((h) => at(h.hour, h.v)), here]);
   const future = smooth([here, ...hours.filter((h) => h.hour > seen).map((h) => at(h.hour, h.v))]);
   const peak = hours.filter((h) => h.hour <= seen).reduce((a, b) => (b.v > a.v ? b : a), hours[0]!);
+  const climbing = valueAt(seen) > peak.v;
   const tips = Array.from({ length: SPAN * 4 + 1 }, (_, i) => {
     const hour = FROM + i / 4;
     return { x: x(hour), text: `${clock(hour)}  ·  ${Math.round(valueAt(hour))}${hour > now ? " forecast" : ""}` };
@@ -46,7 +47,7 @@ export function EnergyChart({ values, now, windDown }: Props) {
       <Plot
         className="absolute! inset-0 left-[52px]"
         tips={tips}
-        label={`Energy from 6 AM to 10 PM, an estimate. Highest so far is ${Math.round(peak.v)} at ${clock(peak.hour)}. The rest of the day is a forecast, ending at ${values.at(-1)}.`}
+        label={`Energy from 6 AM to 10 PM, an estimate. ${climbing ? "Still rising." : `Highest so far is ${Math.round(peak.v)} at ${clock(peak.hour)}.`} The rest of the day is a forecast, ending at ${values.at(-1)}.`}
       >
         <svg viewBox="0 0 800 280" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full overflow-visible fill-none">
           <defs>
@@ -73,7 +74,7 @@ export function EnergyChart({ values, now, windDown }: Props) {
         {now >= FROM && now <= FROM + SPAN && (
           <i data-late className="absolute -mt-[9px] -ml-[9px] size-[18px] rounded-full bg-amber shadow-[0_0_0_6px_rgba(242,165,65,.22),0_0_24px_rgba(242,165,65,.9)]" style={{ left: pc(x(now)), top: pc(y(valueAt(now))) }} />
         )}
-        <div data-late className="absolute" style={{ left: pc(x(peak.hour)), top: pc(y(peak.v)) }}>
+        <div data-late hidden={climbing} className="absolute" style={{ left: pc(x(peak.hour)), top: pc(y(peak.v)) }}>
           <i className="absolute -top-1.5 -left-1.5 size-3 rounded-full bg-cream shadow-[0_0_0_4px_rgba(244,227,181,.22),0_0_16px_rgba(244,227,181,.9)]" />
           <span className="absolute -translate-x-1/2 -translate-y-[150%] rounded-full bg-cream px-2.5 py-[5px] text-xs font-semibold whitespace-nowrap text-cream-ink">Peak {Math.round(peak.v)}</span>
         </div>

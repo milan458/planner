@@ -29,6 +29,8 @@ export default function TodayPage() {
   const { score, usual, scores } = v.readiness;
   const passed = v.energy && v.energy.values.slice(0, Math.max(1, Math.floor(now.hour) - 5));
   const peak = passed && Math.max(...passed);
+  // Early in the day energy is still climbing, so there is no peak to name yet.
+  const climbing = passed && now.hour < 22 && passed.length < v.energy!.values.length && v.energy!.values[passed.length]! > peak!;
   const water = Math.min(1, v.water.ml / v.water.goal);
 
   return (
@@ -58,7 +60,16 @@ export default function TodayPage() {
         {v.energy && passed ? (
           <>
             <p className="text-[13px] text-mut">
-              <span className="num text-[28px] text-ink">{peak}</span> peak so far, at {clock(6 + passed.indexOf(peak!)).replace(":00", "")}. Wind down from {clock(v.energy.windDown).replace(":00", "")}.
+              {climbing ? (
+                <>
+                  <span className="num text-[28px] text-ink">Rising</span> through the morning.
+                </>
+              ) : (
+                <>
+                  <span className="num text-[28px] text-ink">{peak}</span> peak so far, at {clock(6 + passed.indexOf(peak!)).replace(":00", "")}.
+                </>
+              )}{" "}
+              Wind down from {clock(v.energy.windDown).replace(":00", "")}.
             </p>
             <EnergyChart {...v.energy} />
           </>

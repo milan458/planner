@@ -20,7 +20,8 @@ export function RouteBoard({ view, name, units }: { view: RouteView; name: strin
     <>
       <Card label={name} note="Coloured by pace" className={`${span8} min-h-[430px] max-phone:min-h-[380px]`}>
         <RouteMap segments={view.segments} marker={at == null ? null : view.profile[at]!.at} label={`Map of ${name}, ${total}, coloured by pace`} className="min-h-[300px] flex-1" />
-        {view.slow && (
+        {view.slow && view.slow === view.fast && <p className="text-xs text-mut">An even pace, {view.slow} per {units}</p>}
+        {view.slow && view.slow !== view.fast && (
           <p className="flex items-center gap-2 text-xs whitespace-nowrap text-mut">
             Slower {view.slow}
             <i aria-hidden="true" className="h-2 w-28 rounded-full max-phone:w-14" style={{ background: `linear-gradient(90deg, ${paceColors.join(",")})` }} />

@@ -56,7 +56,7 @@ export function calendarView(data: Dataset, plan: PlanSession[], month: string, 
   const fact = [done.length ? `${plural(done.length, "session")} done` : null, ahead.length ? `${ahead.length} ahead` : null].filter(Boolean).join(", ");
   return {
     headline: { verdict, fact: fact ? `${fact}.` : "Nothing planned yet." },
-    cells, run: metres("run"), ride: metres("ride"), runAhead,
+    cells, hasRuns: workouts.some((w) => w.type === "run"), run: metres("run"), ride: metres("ride"), runAhead,
     distance: { thisMonth, lastMonth, lastName: monthName(before) },
   };
 }

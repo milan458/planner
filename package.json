@@ -11,9 +11,18 @@
     "build": "node scripts/next.mjs build",
     "start": "node scripts/next.mjs start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "connect": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts connect",
+    "sync": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts sync",
+    "check": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts check",
+    "doctor": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts doctor",
+    "schedule": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts schedule",
+    "unschedule": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts unschedule",
+    "test:sync": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec tests/sync/*.test.ts"
   },
   "dependencies": {
+    "@garmin/fitsdk": "^21.225.0",
+    "fflate": "^0.8.4",
     "gsap": "^3.15.1",
     "maplibre-gl": "^6.23.1",
     "next": "^16.5.3",

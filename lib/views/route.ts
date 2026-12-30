@@ -13,7 +13,8 @@ export function paceSegments(points: RoutePoint[]) {
   if (known.length < 10) return { segments: [{ color: paceColors[1]!, line: points.map((p): [number, number] => [p.lon, p.lat]) }], slow: null, fast: null };
   const edge = (q: number) => known[Math.min(known.length - 1, Math.floor(q * known.length))]!;
   const cuts = [0.8, 0.6, 0.4, 0.2].map(edge);
-  const colorOf = (v: number | null) => (v == null ? paceColors[2]! : paceColors[cuts.findIndex((c) => v > c)] ?? paceColors[4]!);
+  const even = edge(0.1) >= edge(0.9) * 0.99;
+  const colorOf = (v: number | null) => (v == null || even ? paceColors[2]! : paceColors[cuts.findIndex((c) => v > c)] ?? paceColors[4]!);
   const segments: RouteSegment[] = [];
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1]!, points[i]!];
@@ -60,11 +61,14 @@ export function routeView(points: RoutePoint[], units: Units) {
   }));
   const full = rows.filter((r) => r.full).map((r) => r.perUnit);
   const [best, worst] = [Math.min(...full), Math.max(...full)];
+  // Bars differ only as much as the paces do: a few seconds must not look like a big gap.
+  const spread = Math.max(worst - best, 30);
+  const share = (s: number) => Math.min(1, Math.max(0.3, 1 - 0.55 * ((s - best) / spread)));
 
   return {
     segments, slow: paceText(slow), fast: paceText(fast), profile,
     hasElevation: profile.some((p) => p.ele != null), total,
-    splits: rows.map((r) => ({ name: r.name, pace: mmss(r.perUnit), climb: r.climb, best: r.full && r.perUnit === best && full.length > 1, share: worst > best ? 1 - 0.55 * ((r.perUnit - best) / (worst - best)) : 1 })),
+    splits: rows.map((r) => ({ name: r.name, pace: mmss(r.perUnit), climb: r.climb, best: r.full && r.perUnit === best && worst - best >= 1, share: full.length ? share(r.perUnit) : 1 })),
   };
 }
 export type RouteView = ReturnType<typeof routeView>;
