@@ -7,7 +7,7 @@ import { writeSettings, defaults } from "@/lib/settings";
 import { trackDistances } from "@/lib/route";
 import type { WorkoutType } from "./types";
 
-export const SAMPLE_VERSION = "3";
+export const SAMPLE_VERSION = "4";
 export const SAMPLE_TODAY = "2026-12-30";
 export const SAMPLE_HOUR = 14 + 20 / 60;
 
@@ -147,7 +147,7 @@ export function seedSample(db: Db, { sleepMean = PAST_SLEEP_MEAN, lastWeek = LAS
       db.upsert("workout", ["id"], {
         id, source: "garmin", date, start: stamp(date, t.at), type: t.type, name: t.name,
         duration_s: Math.round(route.at(-1)?.t ?? (t.pace ? km! * pace : t.min * scale * 60)),
-        distance_m: km && km * 1000, ascent_m: km && Math.round(km * 7.5),
+        distance_m: km && km * 1000, ascent_m: route.length ? Math.round(route.reduce((sum, p, i) => sum + Math.max(0, (p.ele ?? 0) - (route[i - 1]?.ele ?? p.ele ?? 0)), 0)) : km && Math.round(km * 9),
         avg_hr: Math.round(t.hr + next() * 3), max_hr: Math.round(t.max + next() * 2), route_state: withRoute ? "done" : "none",
       });
       route.forEach((p, seq) => db.upsert("route_point", ["workout_id", "seq"], { workout_id: id, seq, ...p }));

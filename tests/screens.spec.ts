@@ -1,8 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-
-// One dark pixel, in place of a real map tile.
-const tile = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==", "base64");
+import { tile } from "./tile";
 
 const screens = ["today", "check-in", "training", "routes", "calendar", "sources"];
 
@@ -30,9 +28,11 @@ for (const name of screens) {
     await expect(page.locator('nav a[aria-current="page"]')).toHaveAttribute("href", `/${name}`);
 
     const clipped = await page.evaluate(() => {
+      // Text kept for screen readers only is one pixel wide on purpose.
+      const hidden = (el: Element | null): boolean => !!el && (el.clientWidth === 1 || hidden(el.parentElement));
       const wide = document.body.scrollWidth > innerWidth ? ["page"] : [];
       const cut = [...document.querySelectorAll<HTMLElement>("h1,h2,p,a,button,span")]
-        .filter((el) => !el.classList.contains("sr-only") && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline")
+        .filter((el) => !hidden(el) && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline")
         .map((el) => el.innerText);
       return wide.concat(cut);
     });

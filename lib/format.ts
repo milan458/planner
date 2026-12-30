@@ -24,3 +24,8 @@ export function hm(minutes: number) {
 export const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n)));
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/** Pounds in a kilogram. Weights follow the distance setting: km with kg, miles with lb. */
+export const LB = 2.20462;
+export const weightUnit = (units: Units) => (units === "mi" ? "lb" : "kg");
+export const weight = (kg: number, units: Units) => String(Math.round((units === "mi" ? kg * LB : kg) * 2) / 2);

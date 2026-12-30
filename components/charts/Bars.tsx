@@ -37,9 +37,9 @@ export function Bars({ data, label, tone = "plain", from = 0, band, className = 
         ))}
       </Plot>
       {labels && (
-        <div aria-hidden="true" className={`flex ${gap} text-center text-[11px] text-mut`}>
-          {data.map((d, i) => (
-            <span key={i} className="min-w-0 flex-1 whitespace-nowrap">
+        <div aria-hidden="true" className="relative h-4 text-[11px] text-mut">
+          {data.map((d, i) => d.label && (
+            <span key={i} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${((i + 0.5) / data.length) * 100}%` }}>
               {d.label}
             </span>
           ))}

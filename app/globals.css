@@ -234,3 +234,54 @@
     transition: none !important;
   }
 }
+
+/* The map library's own controls, in Night colours */
+.route-map.route-map .maplibregl-ctrl-attrib {
+  background: rgba(5, 7, 15, 0.82);
+  border-radius: 8px 0 0 0;
+}
+.route-map.route-map .maplibregl-ctrl-attrib,
+.route-map.route-map .maplibregl-ctrl-attrib a {
+  color: var(--ink);
+  font-size: 11px;
+}
+.route-map.route-map .maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+}
+.route-map.route-map .maplibregl-ctrl-group {
+  background: rgba(10, 13, 24, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.route-map.route-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+.route-map.route-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--line);
+}
+.route-map.route-map .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.route-map.route-map .maplibregl-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.map-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #05070f;
+}
+.map-start {
+  background: var(--mint);
+}
+.map-end {
+  background: var(--ink);
+}
+.map-here {
+  width: 16px;
+  height: 16px;
+  background: var(--cream);
+  box-shadow: 0 0 0 5px rgba(244, 227, 181, 0.3);
+}

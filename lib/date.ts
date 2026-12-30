@@ -9,9 +9,10 @@ export const daysBetween = (from: string, to: string) => Math.round((utc(to) - u
 /** 0 is Monday. */
 export const weekday = (date: string) => (new Date(utc(date)).getUTCDay() + 6) % 7;
 export const monthStart = (date: string) => `${date.slice(0, 7)}-01`;
-export const addMonths = (month: string, n: number) => {
-  const [y = 0, m = 1] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+/** The first day of the month `n` months away. */
+export const addMonths = (date: string, n: number) => {
+  const [y = 0, m = 1] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
 };
 /** Every date from `from` to `to`, both included. */
 export const dateRange = (from: string, to: string) =>
@@ -24,7 +25,7 @@ const format = (date: string, options: Intl.DateTimeFormatOptions) =>
 export const longDate = (date: string) => format(date, { weekday: "long", month: "long", day: "numeric" });
 export const shortDate = (date: string) => format(date, { month: "short", day: "numeric" });
 export const monthDay = (date: string) => format(date, { month: "long", day: "numeric" });
-export const monthName = (month: string) => format(`${month}-01`, { month: "long", year: "numeric" });
+export const monthName = (date: string) => format(date, { month: "long" });
 
 /** Hour of the day, as a fraction, from a local ISO timestamp. */
 export const hourOf = (iso: string) => Number(iso.slice(11, 13)) + Number(iso.slice(14, 16)) / 60;
