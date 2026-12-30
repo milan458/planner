@@ -49,12 +49,6 @@ test("keyboard reaches every screen and the showcase button", async ({ page }) =
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Showcase view" })).toBeFocused();
 });
-  await expect(button).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(button).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("Escape");
-  await expect(button).toHaveAttribute("aria-pressed", "false");
-});
 
 test("tablet width: cards fill their rows", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 900 });
