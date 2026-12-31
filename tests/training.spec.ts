@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { tile } from "./tile";
+import { pretendMap } from "./tile";
 
 const card = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: tile }));
+  await pretendMap(page);
 });
 
 test("training names every muscle and marks the guesses as estimates", async ({ page }) => {
@@ -30,9 +30,9 @@ test("a route draws on the map, credits OpenStreetMap, and another run can be pi
 });
 
 test("without the internet the route stays and the screen says so", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/routes");
-  await expect(page.getByText("Map images did not load")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("The map did not load")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".route-map[data-ready]")).toBeVisible();
 });
 

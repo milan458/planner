@@ -4,7 +4,7 @@ A private health dashboard for your own watch, ring or band. It runs on your com
 
 ## Start
 
-You need Node 22 or newer from [nodejs.org](https://nodejs.org). Put this folder directly inside your home folder, not on the Desktop, in Documents or in a cloud folder. Then, in a terminal in this folder:
+You need Node 22.13 or newer from [nodejs.org](https://nodejs.org). Put this folder directly inside your home folder, not on the Desktop, in Documents or in a cloud folder. Then, in a terminal in this folder:
 
 ```bash
 npm install
@@ -66,7 +66,7 @@ An AI you already use can do three things. Dayline works fully without one.
 - **Ask:** on Today, write "how did I sleep last week?". The AI works out the question, and Dayline looks up the numbers.
 - **Change a plan:** on Plan, write "I am away next week".
 
- Choose one on the **Sources** screen, or type one of these in the Dayline folder:
+Choose one on the **Sources** screen, or type one of these in the Dayline folder:
 
 | Command | Uses |
 | --- | --- |
@@ -107,7 +107,7 @@ Everything is in `.dayline` in your home folder. Nothing is uploaded, and there 
 - `secrets.json` holds your sign-ins, readable only by you. On Windows it is limited to your account.
 - `backups` holds one copy a day, for the last 7 days the computer was on.
 
-Two things leave the computer: requests to the brand you connected, and requests for map images. When you open a route, OpenStreetMap sees which area you are looking at.
+Two things leave the computer: requests to the brand you connected, and requests for the map. When you open a route, OpenFreeMap, which draws it, sees which area you are looking at.
 
 **To restore a backup:** run `npm run unschedule` and close any window running Dayline. In `.dayline`, move `dayline.sqlite` somewhere safe, along with `dayline.sqlite-wal` and `dayline.sqlite-shm` if they are there. Copy the backup you want into their place and name it `dayline.sqlite`. Then run `npm run doctor` and `npm run schedule`.
 
@@ -120,4 +120,4 @@ Two things leave the computer: requests to the brand you connected, and requests
 
 ## For developers
 
-`npm run typecheck`, `npm run test:sync` (connections, against stand-in servers) and `npm test` (screens, in a browser). How each brand is read, and where that differs from the first spec, is in [docs/sources.md](docs/sources.md).
+`npm run kit` packs the version people install into `dist/`, from the files in `kit/`. Then `npm run typecheck`, `npm run test:sync` (connections, against stand-in servers) and `npm test` (screens, in a browser). How each brand is read, and where that differs from the first spec, is in [docs/sources.md](docs/sources.md).

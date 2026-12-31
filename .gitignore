@@ -12,3 +12,4 @@ screenshots/
 *.db
 .env*
 secrets*.json*
+dist/

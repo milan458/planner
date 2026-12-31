@@ -2,13 +2,13 @@ import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
 
-// The browser itself enforces "nothing leaves this computer". The one exception is map images.
+// The browser itself enforces "nothing leaves this computer". The one exception is the map.
 const policy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://tile.openstreetmap.org",
-  `connect-src 'self' https://tile.openstreetmap.org${dev ? " ws:" : ""}`,
+  "img-src 'self' data: blob:",
+  `connect-src 'self' https://tiles.openfreemap.org${dev ? " ws:" : ""}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'none'",
@@ -26,7 +26,7 @@ const config: NextConfig = {
       headers: [
         { key: "Content-Security-Policy", value: policy },
         { key: "X-Content-Type-Options", value: "nosniff" },
-        // Map images are asked for from this address only, never with the page you are on.
+        // The map is asked for from this address only, never with the page you are on.
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       ],
     },

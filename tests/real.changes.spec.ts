@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { addDays, dateRange } from "../lib/date";
 import { Brand, TODAY, truth } from "./sync/brands";
 import { makeHome } from "./sync/setup";
-import { tile } from "./tile";
+import { pretendMap } from "./tile";
 
 const PORT = 3419;
 const url = (path: string) => `http://127.0.0.1:${PORT}${path}`;
@@ -30,7 +30,7 @@ test.afterAll(() => {
 const card = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 async function look(page: Page, label: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: tile }));
+  await pretendMap(page);
   for (const [size, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
     await page.setViewportSize({ width, height });
     for (const name of ["today", "check-in", "sleep", "body", "training", "plan", "routes", "trends", "review", "calendar", "sources"]) {

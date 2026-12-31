@@ -31,7 +31,9 @@ export async function doctor(db: Db): Promise<Check[]> {
   const add = (ok: boolean, good: string, bad: string, fix: string, level: "warn" | "bad" = "bad") => out.push(ok ? { state: "ok", text: good } : { state: level, text: bad, fix });
   const today = toLocalIso(Date.now()).slice(0, 10);
 
-  add(Number(process.versions.node.split(".")[0]) >= 22, `Node ${process.versions.node}`, `Node ${process.versions.node} is too old`, "Install Node 22 or newer from nodejs.org.");
+  const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
+  // 22.13 is the first with its built-in database switched on.
+  add(major > 22 || (major === 22 && minor >= 13), `Node ${process.versions.node}`, `Node ${process.versions.node} is too old`, "Install Node 22.13 or newer from nodejs.org.");
   const synced = /[/\\](Desktop|Documents|Downloads|Dropbox|OneDrive|Google Drive|Mobile Documents)([/\\]|$)/i.test(project.replace(homedir(), ""));
   add(!synced, "The project folder is in a good place", "The project folder is somewhere background tasks may be blocked", "Move it directly inside your home folder, then run npm run schedule again.", "warn");
   add(isPrivate(home()), "Your data folder is private to you", "Other people on this computer can open your data folder", `Run: chmod 700 "${home()}"`);

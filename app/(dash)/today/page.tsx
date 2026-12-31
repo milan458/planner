@@ -115,7 +115,7 @@ export default function TodayPage() {
         note={v.session?.when}
         noteTone={v.session?.done ? "good" : "mut"}
         className={`${span4} min-h-[255px]`}
-        style={{ background: "linear-gradient(90deg,rgba(5,7,15,.94) 0%,rgba(5,7,15,.66) 50%,rgba(5,7,15,.12) 100%), linear-gradient(180deg,rgba(5,7,15,.55),transparent 30%), url(/session.jpg) center/cover" }}
+        style={{ background: "linear-gradient(90deg,rgba(5,7,15,.94) 0%,rgba(5,7,15,.66) 50%,rgba(5,7,15,.12) 100%), linear-gradient(180deg,rgba(5,7,15,.55),transparent 30%), url(/session.svg) center/cover" }}
       >
         <div className="mt-auto flex flex-col gap-2.5">
           <p className="num text-[34px]">{v.session?.title ?? "Nothing planned"}</p>

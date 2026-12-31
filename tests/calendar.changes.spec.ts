@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { tile } from "./tile";
+import { pretendMap } from "./tile";
 
 const card = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
-test.beforeEach(({ page }) => page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: tile })));
+test.beforeEach(({ page }) => pretendMap(page));
 
 test("plan a session, see it on the grid, and remove it", async ({ page }) => {
   await page.goto("/calendar?day=2026-12-31");

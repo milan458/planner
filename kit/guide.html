@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Dayline</title>
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Inter Tight"; src: url(fonts/inter-tight-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+:root { --page: #f5f6fb; --ink: #0c1228; --mut: #4d5673; --line: #d9ddea; --blue: #2447c9; --night: #0b0f1c; --cream: #f4e3b5; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.6 Inter, system-ui, sans-serif; }
+a { color: var(--blue); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.top { background: var(--night); color: #f3f5fa; }
+.top > div { max-width: 1120px; margin: 0 auto; padding: 56px 28px 0; }
+.top h1 { font: 600 clamp(38px, 6vw, 62px)/1.05 "Inter Tight", Inter, sans-serif; letter-spacing: -.025em; margin: 0 0 16px; max-width: 15ch; text-wrap: balance; }
+.top p { max-width: 56ch; margin: 0 0 32px; color: #c6cce0; }
+.top img { border-radius: 14px 14px 0 0; }
+.frame { max-width: 1120px; margin: 0 auto; padding: 48px 28px 120px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; }
+nav { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 15px; }
+nav a { display: block; padding: 7px 0; color: var(--mut); text-decoration: none; }
+nav a:hover, nav a.on { color: var(--ink); text-decoration: underline; }
+nav p { margin: 18px 0 2px; font-weight: 650; }
+nav p:first-child { margin-top: 0; }
+main { max-width: 760px; }
+section { padding-bottom: 28px; }
+section + section { border-top: 1px solid var(--line); padding-top: 40px; }
+h2 { font: 600 32px/1.15 "Inter Tight", Inter, sans-serif; letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
+h3 { font-size: 19px; line-height: 1.35; margin: 34px 0 8px; }
+p, ul, ol { margin: 0 0 16px; }
+li { margin-bottom: 8px; }
+ol.steps { list-style: none; padding: 0; counter-reset: s; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 46px; margin-bottom: 20px; min-height: 32px; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 30px; height: 30px; border-radius: 50%; background: var(--night); color: var(--cream); font-weight: 650; font-size: 15px; display: grid; place-items: center; }
+img { display: block; width: 100%; height: auto; border-radius: 12px; }
+figure { margin: 22px 0 28px; }
+figcaption, .small { color: var(--mut); font-size: 14.5px; line-height: 1.5; margin-top: 10px; }
+code, kbd { font: .89em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #e6e9f4; padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+pre { margin: 10px 0 14px; background: var(--night); color: #eef1fa; border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 14.5px; }
+.cmd { position: relative; }
+.cmd pre { padding-right: 92px; }
+pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmd button { position: absolute; right: 6px; top: 4px; min-width: 74px; height: 44px; border: 0; border-radius: 9px; background: #232c49; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
+.cmd button:hover { background: #33406a; }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; line-height: 1.45; margin: 12px 0 20px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 650; }
+.scroll { overflow-x: auto; }
+.note { background: #fff6dc; padding: 14px 18px; border-radius: 12px; margin: 18px 0; }
+.note p:last-child { margin: 0; }
+details { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; padding: 13px 0; }
+details > :last-child { margin-bottom: 18px; }
+@media (max-width: 860px) {
+  .frame { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 32px; }
+  nav { position: static; max-height: none; columns: 2; }
+  nav a { padding: 10px 0; } nav p { break-after: avoid; }
+  .top > div { padding-top: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { nav, .cmd button { display: none; } .frame { display: block; padding: 0; } .top { background: none; color: #000; } .top p { color: #333; } pre { background: #fff; color: #000; border: 1px solid #999; white-space: pre-wrap; } figure, ol.steps > li { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="top"><div>
+<h1>Set up Dayline on your Mac</h1>
+<p>Dayline shows your sleep, heart, training and plans on one private dashboard. It runs on your own Mac, and your readings stay there. Allow 10 minutes to install it and 10 more to connect your watch.</p>
+<img src="images/today.webp" width="1600" height="1000" alt="Dayline’s Today screen with sample data: a readiness score of 82, an energy chart, heart readings, today’s run, sleep, water and steps.">
+</div></header>
+
+<div class="frame">
+<nav aria-label="Contents">
+<p>Install</p>
+<a href="#before">Before you start</a>
+<a href="#choose">Choose a way</a>
+<a href="#terminal">1. The installer</a>
+<a href="#click">2. Double-click</a>
+<a href="#ai">3. With an AI helper</a>
+<a href="#hand">4. By hand</a>
+<p>Set up</p>
+<a href="#first">Your first look</a>
+<a href="#device">Connect your device</a>
+<a href="#compare">Check the numbers</a>
+<a href="#itself">Let it run by itself</a>
+<a href="#calendar">Your calendar</a>
+<a href="#assistant">An AI assistant</a>
+<p>Later</p>
+<a href="#update">Update, move, remove</a>
+<a href="#wrong">If something is wrong</a>
+<a href="#privacy">Your data</a>
+<a href="#limits">Good to know</a>
+</nav>
+
+<main>
+<section id="before">
+<h2>Before you start</h2>
+<p>You need:</p>
+<ul>
+<li>A Mac with macOS 13.5 or newer, internet, and about 2 GB free. To see your version, open the Apple menu and choose <b>About This Mac</b>.</li>
+<li>Your watch, ring or band, already working with its own app.</li>
+<li>Node, the free program Dayline runs on. If you do not have it, the installer opens the download page for you.</li>
+</ul>
+<p>Unzip the kit if your Mac has not done it already. You should have a folder called <b>Dayline Kit</b> in Downloads. Keep all its files together.</p>
+<h3>New to Terminal?</h3>
+<p>Terminal is an app on every Mac where you type what you want done. Press <kbd>Command</kbd> and <kbd>Space</kbd>, type <b>Terminal</b>, and press <kbd>Return</kbd>. To use a command from this guide, press <b>Copy</b>, click in the Terminal window, press <kbd>Command</kbd> and <kbd>V</kbd>, then <kbd>Return</kbd>.</p>
+<p class="small">The pictures are real screens from Dayline, showing its sample data. There are no pictures of Apple’s, Garmin’s or other companies’ pages. Those change often, so the steps are in words, with a link.</p>
+</section>
+
+<section id="choose">
+<h2>Choose a way to install</h2>
+<p>All four give you the same Dayline. If you are unsure, use the first.</p>
+<div class="scroll"><table>
+<tr><th>Way</th><th>Good if you</th><th>What you do</th></tr>
+<tr><td><a href="#terminal">1. The installer</a></td><td>Want the simplest way</td><td>Drag one file into Terminal</td></tr>
+<tr><td><a href="#click">2. Double-click</a></td><td>Would rather not type</td><td>Open a file, and approve it in System Settings</td></tr>
+<tr><td><a href="#ai">3. With an AI helper</a></td><td>Already use Claude Code or Codex</td><td>Ask it to set Dayline up</td></tr>
+<tr><td><a href="#hand">4. By hand</a></td><td>Want to run each step yourself</td><td>Type six commands</td></tr>
+</table></div>
+</section>
+
+<section id="terminal">
+<h2>1. The installer, in Terminal</h2>
+<ol class="steps">
+<li>Open <b>Terminal</b>.</li>
+<li>Type <code>bash</code> and then a space. Do not press Return yet.</li>
+<li>In Finder, open the <b>Dayline Kit</b> folder. Drag <b>install.sh</b> onto the Terminal window and let go. Its location appears after the word bash.</li>
+<li>Click the Terminal window and press <kbd>Return</kbd>.</li>
+<li>If Node is missing, its download page opens. Choose the <b>LTS</b> version for macOS, open the file you get and follow it. Then go back to Terminal and press <kbd>Return</kbd>.</li>
+<li>Wait for the four steps to finish. Then it asks whether Dayline should run by itself. Type <kbd>y</kbd> and press <kbd>Return</kbd> if you want it to start when you sign in and update every hour.</li>
+<li>Your browser opens Dayline at <a href="http://127.0.0.1:4321">http://127.0.0.1:4321</a>. Bookmark it.</li>
+</ol>
+<p>This is what the installer prints:</p>
+<pre><code>Dayline installer
+
+1 of 4  Checking this computer
+Node v22.24.0 is ready.
+
+2 of 4  Copying Dayline to /Users/you/Dayline
+
+3 of 4  Getting the parts it needs
+This downloads from npm, the public library for this kind of software. It takes a minute or two.
+
+4 of 4  Building it
+About a minute.
+
+Dayline is installed.
+Should it run by itself? It then starts when you sign in and updates every hour.
+Type y for yes, or press Return for no.</code></pre>
+<p class="small">Copied from a real run on a test computer. Your Node number and folder name will differ.</p>
+<p>If you said no, Dayline runs in that Terminal window. Keep the window open while you use it, and press <kbd>Control</kbd> and <kbd>C</kbd> to stop. Next time, start it with these two:</p>
+<div class="cmd"><pre><code>cd ~/Dayline</code></pre></div>
+<div class="cmd"><pre><code>npm start</code></pre></div>
+<p>Next: <a href="#first">your first look</a>.</p>
+</section>
+
+<section id="click">
+<h2>2. Double-click</h2>
+<p>This runs the same installer. Your Mac will stop it the first time, because Dayline is not registered with Apple. Apple’s advice is to allow a file like this only if you trust where it came from. The file is short, and you can read it in any text editor first.</p>
+<ol class="steps">
+<li>In the <b>Dayline Kit</b> folder, double-click <b>Install Dayline.command</b>. Your Mac says it cannot open it. Close that message.</li>
+<li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, and scroll down to <b>Security</b>.</li>
+<li>Next to the message about Install Dayline, click <b>Open Anyway</b>. The button is there for about an hour after step 1.</li>
+<li>Confirm, and enter your Mac password when your Mac asks. That goes to your Mac, not to Dayline.</li>
+<li>A Terminal window opens and the installer starts. Carry on from step 5 of <a href="#terminal">the first way</a>.</li>
+</ol>
+<p class="small">Apple’s own page: <a href="https://support.apple.com/en-us/102445">Safely open apps on your Mac</a>. No Open Anyway button? Use <a href="#terminal">the first way</a> instead.</p>
+</section>
+
+<section id="ai">
+<h2>3. With an AI helper</h2>
+<p>The kit includes instructions written for AI helpers, in <code>AGENTS.md</code>. A helper that can run commands on your Mac can install Dayline, check it, and explain anything that goes wrong. It may count toward your plan with that company.</p>
+<ol class="steps">
+<li>Install one, if you have none. Both of these are the makers’ own commands.
+<p style="margin-top:10px"><b>Claude Code</b>, from Anthropic (<a href="https://code.claude.com/docs/en/quickstart">its guide</a>):</p>
+<div class="cmd"><pre><code>curl -fsSL https://claude.ai/install.sh | bash</code></pre></div>
+<p><b>Codex</b>, from OpenAI (<a href="https://developers.openai.com/codex/cli/">its guide</a>):</p>
+<div class="cmd"><pre><code>curl -fsSL https://chatgpt.com/codex/install.sh | sh</code></pre></div></li>
+<li>Go to the kit’s folder:
+<div class="cmd"><pre><code>cd ~/Downloads/"Dayline Kit"</code></pre></div></li>
+<li>Start the helper. Type <code>claude</code> or <code>codex</code> and press <kbd>Return</kbd>. The first time, it asks you to sign in on its own page.</li>
+<li>Paste this:
+<div class="cmd"><pre><code>Set up Dayline for me. Follow AGENTS.md.</code></pre></div></li>
+<li>It asks before it runs things. Read each request, and allow the ones that install or start Dayline.</li>
+</ol>
+<div class="note"><p><b>Never paste a password, key or secret into the chat with a helper.</b> You connect your watch yourself, in your own Terminal window. Dayline then takes the key from your clipboard without showing it.</p></div>
+<p>Another helper works too, if it can run commands on your Mac. Tell it to read <code>AGENTS.md</code> first.</p>
+</section>
+
+<section id="hand">
+<h2>4. By hand</h2>
+<p>Install the <b>LTS</b> version of Node from <a href="https://nodejs.org/en/download">nodejs.org</a>. It has to be 22.13 or newer. Then run these one at a time, waiting for each to finish.</p>
+<p>Check Node:</p>
+<div class="cmd"><pre><code>node -v</code></pre></div>
+<p>Copy Dayline into your home folder. Stop here if you already have a folder called Dayline there.</p>
+<div class="cmd"><pre><code>cp -R ~/Downloads/"Dayline Kit"/app ~/Dayline</code></pre></div>
+<p>Go into it:</p>
+<div class="cmd"><pre><code>cd ~/Dayline</code></pre></div>
+<p>Download the parts it needs:</p>
+<div class="cmd"><pre><code>npm ci</code></pre></div>
+<p>Build it:</p>
+<div class="cmd"><pre><code>npm run build</code></pre></div>
+<p>Start it, then open <a href="http://127.0.0.1:4321">http://127.0.0.1:4321</a>:</p>
+<div class="cmd"><pre><code>npm start</code></pre></div>
+<p>Keep Dayline directly in your home folder. In Documents, on the Desktop or in iCloud, macOS can stop it from running by itself.</p>
+</section>
+
+<section id="first">
+<h2>Your first look</h2>
+<p>Dayline opens with sample data, so you can look around before you connect anything. The words <b>Sample data</b> stay at the top until your own readings arrive.</p>
+<div class="scroll"><table>
+<tr><th>Screen</th><th>What it is for</th></tr>
+<tr><td>Today</td><td>How ready you are, and what is planned</td></tr>
+<tr><td>Check-in</td><td>Mood, water, protein and supplements, in a minute</td></tr>
+<tr><td>Sleep</td><td>Each night, and how regular your bedtime is</td></tr>
+<tr><td>Body</td><td>Your weight and BMI</td></tr>
+<tr><td>Training</td><td>Load, and which muscles have recovered</td></tr>
+<tr><td>Plan</td><td>Builds a running plan, a strength plan, or both</td></tr>
+<tr><td>Routes</td><td>Your runs on a map</td></tr>
+<tr><td>Trends</td><td>1, 3 or 12 months at a glance</td></tr>
+<tr><td>Review</td><td>What stood out last week</td></tr>
+<tr><td>Calendar</td><td>Workouts, your plan and your own events</td></tr>
+<tr><td>Sources</td><td>Connections, goals and units</td></tr>
+</table></div>
+<figure><img loading="lazy" src="images/routes.webp" width="1600" height="1000" alt="The Routes screen: a run drawn on a dark map, coloured by pace, beside a list of runs, with elevation, run stats and splits below."><figcaption>Routes, with sample data. Drag to move the map. Hold Command and scroll to zoom.</figcaption></figure>
+<p>Start with <b>Sources</b>. Choose kilometres or miles, your sleep and water goals, and what you are training for, then press <b>Save settings</b>.</p>
+<figure><img loading="lazy" src="images/sources.webp" width="1600" height="1000" alt="The Sources screen: the connection list, settings for units and goals, and the commands that connect each device."><figcaption>Sources, with sample data. The commands on the right are the ones in the next section.</figcaption></figure>
+</section>
+
+<section id="device">
+<h2>Connect your device</h2>
+<p>If Dayline runs by itself, open any Terminal window. If you started it in a Terminal window, leave that one alone and open a second with <kbd>Command</kbd> and <kbd>N</kbd>. Then:</p>
+<div class="cmd"><pre><code>cd ~/Dayline</code></pre></div>
+<p>Now follow the steps for your brand. You always sign in on the brand’s own page. Dayline never asks for your password.</p>
+<div class="scroll"><table>
+<tr><th>Device</th><th>You get</th><th>You need</th></tr>
+<tr><td><a href="#garmin">Garmin</a></td><td>Sleep, HRV, resting heart rate, steps, workouts, routes</td><td>A free personal key</td></tr>
+<tr><td><a href="#whoop">WHOOP</a></td><td>Sleep, HRV, resting heart rate, workouts. No GPS</td><td>A free developer app</td></tr>
+<tr><td><a href="#coros">COROS</a></td><td>Sleep, HRV, resting heart rate, steps, workouts, routes</td><td>Your COROS sign-in</td></tr>
+<tr><td><a href="#apple">Apple Watch</a></td><td>Sleep, HRV, resting heart rate, steps, workouts, routes</td><td>Health Auto Export with its paid plan</td></tr>
+<tr><td><a href="#oura">Oura Ring</a></td><td>Sleep, steps, overnight low. No HRV or resting heart rate</td><td>The same app</td></tr>
+</table></div>
+<p>Another band? If it can save to Apple Health on an iPhone, follow the Apple Watch steps. Strava is not supported, because its terms limit storing your data.</p>
+
+<h3 id="garmin">Garmin</h3>
+<ol class="steps">
+<li>Run this. Garmin’s <a href="https://connect.garmin.com/app/settings/personalApiToken">key page</a> opens.
+<div class="cmd"><pre><code>npm run connect garmin</code></pre></div></li>
+<li>Sign in to Garmin there, and read the terms it shows. The key is for your own, personal use.</li>
+<li>Create a personal API key. Choose 365 days if you want the least work, and remember the number.</li>
+<li>In Terminal, type the number of days and press <kbd>Return</kbd>.</li>
+<li>On Garmin’s page, press <b>Copy</b>. Garmin shows the key only once.</li>
+<li>Go back to Terminal and press <kbd>Return</kbd>. Do not paste the key. Dayline takes it from the clipboard, keeps it in a private file and clears the clipboard.</li>
+</ol>
+<p>Sources warns you 14 days before the key ends. Then make a new key, copy it, and press <b>Use copied key</b> on Sources.</p>
+
+<h3 id="whoop">WHOOP</h3>
+<p>WHOOP gives each person their own free developer app. You make it once.</p>
+<ol class="steps">
+<li>Run this. WHOOP’s <a href="https://developer-dashboard.whoop.com">developer page</a> opens. Sign in there.
+<div class="cmd"><pre><code>npm run connect whoop</code></pre></div></li>
+<li>Create an app. Any name works.</li>
+<li>Set its redirect URL to exactly what Terminal shows.</li>
+<li>Tick <b>read:recovery</b>, <b>read:cycles</b>, <b>read:sleep</b>, <b>read:workout</b> and <b>offline</b>. Save.</li>
+<li>Copy the <b>Client ID</b>, then press <kbd>Return</kbd> in Terminal.</li>
+<li>Copy the <b>Client Secret</b>, then press <kbd>Return</kbd> in Terminal. Do not paste either one.</li>
+<li>WHOOP opens again. Choose <b>Allow</b>.</li>
+</ol>
+
+<h3 id="coros">COROS</h3>
+<ol class="steps">
+<li>Run this. COROS opens.
+<div class="cmd"><pre><code>npm run connect coros</code></pre></div></li>
+<li>Sign in there and choose <b>Allow</b>. COROS’s permission also covers making changes, but Dayline only reads.</li>
+</ol>
+
+<h3 id="apple">Apple Watch</h3>
+<p>Apple keeps Health data on the iPhone. The app Health Auto Export copies it to your iCloud Drive, and Dayline reads it from there. Automatic export needs that app’s paid plan, which is separate from Dayline.</p>
+<ol class="steps">
+<li>Get <b>Health Auto Export</b> from the App Store on your iPhone, and let it read Health.</li>
+<li>Add an automation with: type <b>iCloud Drive</b>, data <b>Health Metrics</b>, format <b>JSON</b>, version <b>2</b>, period <b>Day</b>.</li>
+<li>Add a second one the same way for <b>Workouts</b>, with route data and workout metrics on.</li>
+<li>Run both once by hand.</li>
+<li>On your Mac, check that iCloud Drive is on, with the same Apple Account.</li>
+<li>Wait a minute, then run this and follow it:
+<div class="cmd"><pre><code>npm run connect apple</code></pre></div></li>
+</ol>
+<p>New readings arrive only while the iPhone is unlocked, because Apple locks Health when the phone is.</p>
+
+<h3 id="oura">Oura Ring</h3>
+<ol class="steps">
+<li>In the Oura app, open <b>Settings</b>, then <b>Apple Health</b>, and turn everything on.</li>
+<li>Do steps 1 to 5 for <a href="#apple">Apple Watch</a>.</li>
+<li>Run this:
+<div class="cmd"><pre><code>npm run connect oura</code></pre></div></li>
+</ol>
+<p>Oura does not pass HRV or resting heart rate to Apple Health. Dayline shows an overnight low instead, and marks it as worked out by Dayline.</p>
+</section>
+
+<section id="compare">
+<h2>Check the numbers</h2>
+<p>After you connect, Dayline loads your last 12 months. You can stop it at any time, and it carries on later. Then it prints your last 3 days. To see them again:</p>
+<div class="cmd"><pre><code>npm run check</code></pre></div>
+<p>Hold them next to your watch app. Sleep time, HRV, resting heart rate and workouts should match, give or take rounding. If one does not, trust the watch app. A dash means there is no reading. Dayline leaves gaps empty and never fills them in.</p>
+</section>
+
+<section id="itself">
+<h2>Let it run by itself</h2>
+<p>If you said yes in the installer, this is done. Otherwise, stop Dayline if it is open in a Terminal window. Then run:</p>
+<div class="cmd"><pre><code>cd ~/Dayline</code></pre></div>
+<div class="cmd"><pre><code>npm run schedule</code></pre></div>
+<p>Dayline now starts when you sign in and fetches new readings every hour. If your Mac was asleep, it catches up when it wakes. Your Mac may tell you that a background item called node was added. That is Dayline.</p>
+<p>To turn this off:</p>
+<div class="cmd"><pre><code>npm run unschedule</code></pre></div>
+</section>
+
+<section id="calendar">
+<h2>Your calendar, if you like</h2>
+<p>Dayline can show your own events beside your workouts, and warn you when two overlap. It only reads your calendar.</p>
+<ol class="steps">
+<li>Open <b>Sources</b> and scroll to <b>Your calendar</b>.</li>
+<li>Get your calendar’s link:
+<ul style="margin-top:8px">
+<li><b>Google</b>, on a computer: Settings, choose your calendar, Integrate calendar, then copy the <b>Secret address in iCal format</b>.</li>
+<li><b>Outlook</b>: Settings, Calendar, Shared calendars, Publish a calendar. Publish it, then copy the <b>ICS</b> link.</li>
+<li><b>Apple</b>: on iCloud.com, turn on <b>Public Calendar</b> for the calendar, then copy its link.</li>
+</ul></li>
+<li>Give it a name, such as Work, and press <b>Use copied link</b>.</li>
+</ol>
+<div class="note"><p>Anyone who has that link can read your calendar, so do not share it. Apple offers only a public link. If that bothers you, skip this for Apple.</p></div>
+<figure><img loading="lazy" src="images/sources-calendar.webp" alt="The Your calendar card on Sources, with steps for Google, Outlook and Apple, a box for a name and the Use copied link button."><figcaption>Your calendar, on Sources, with a sample calendar.</figcaption></figure>
+<p>It works the other way too. On <b>Plan</b> or <b>Calendar</b>, save your plan as a calendar file and open it in your calendar app. Import it into a separate calendar, so you can clear and replace it when the plan changes.</p>
+<figure><img loading="lazy" src="images/calendar.webp" width="1600" height="1000" alt="The Calendar screen: a month with workouts, planned sessions and the person’s own events."><figcaption>Calendar, with sample data.</figcaption></figure>
+</section>
+
+<section id="assistant">
+<h2>An AI assistant, if you like</h2>
+<p>Dayline works fully without one. If you connect one, you can type things like “yoga Thursday 6 pm” or “how did I sleep last week?” on Today, or “I am away next week” on Plan.</p>
+<figure><img loading="lazy" src="images/sources-assistant.webp" alt="The Assistant card on Sources, with Connect buttons for Claude, Codex and a model on this computer, and commands for Gemini and other services."><figcaption>The assistant choices, on Sources.</figcaption></figure>
+<ul>
+<li><b>Claude or Codex:</b> install and sign in to it first, as in <a href="#ai">the third way</a>. Then press <b>Connect</b>.</li>
+<li><b>On this computer:</b> install <a href="https://ollama.com">Ollama</a> or <a href="https://lmstudio.ai">LM Studio</a>, download a model in it, then press <b>Connect</b>. Nothing leaves your Mac.</li>
+<li><b>Gemini:</b> run <code>npm run connect gemini</code> in the Dayline folder. It opens Google’s page for making a key. With a free key, Google may read what you send.</li>
+<li><b>Another service:</b> run <code>npm run connect other</code>. You need its address and a model name, and usually a key.</li>
+</ul>
+<p>When you press <b>Ask</b>, the assistant gets what you wrote and what is planned, including the names of planned events. It does not get your health readings or your connected calendar. Dayline looks up the numbers itself.</p>
+</section>
+
+<section id="update">
+<h2>Update, move or remove</h2>
+<h3>Update</h3>
+<p>Unzip the newer kit and run its installer the same way. If Dayline is open in a Terminal window, stop it first. Your readings, plan and sign-ins stay as they are. If the update fails, the installer puts your earlier copy back. If you changed Dayline’s files, your last version is kept in <code>Dayline.previous</code>.</p>
+<p class="small">If you installed by hand, rename your old Dayline folder first.</p>
+<h3>Back up</h3>
+<p>Dayline keeps a copy of its data for each of the last 7 days it ran. Everything is in a hidden folder called <code>.dayline</code>. In Finder, press <kbd>Shift</kbd>, <kbd>Command</kbd> and <kbd>G</kbd>, type <code>~/.dayline</code> and press <kbd>Return</kbd>. It holds your sign-ins as well as your readings, so keep any copy private.</p>
+<h3>Move to a new Mac</h3>
+<p>Stop Dayline on the old Mac. Copy the <code>.dayline</code> folder to your home folder on the new one, then install Dayline there. Run <code>npm run doctor</code> to check it. If a sign-in does not carry over, connect that device again.</p>
+<h3>Remove</h3>
+<p>This removes Dayline and asks before it deletes your data:</p>
+<div class="cmd"><pre><code>bash ~/Dayline/uninstall.sh</code></pre></div>
+<p class="small">If you installed by hand, run <code>npm run unschedule</code> in the Dayline folder, then put the folder in the Trash.</p>
+</section>
+
+<section id="wrong">
+<h2>If something is wrong</h2>
+<p>Start here. It looks for problems and says how to fix each one. It changes nothing.</p>
+<div class="cmd"><pre><code>cd ~/Dayline</code></pre></div>
+<div class="cmd"><pre><code>npm run doctor</code></pre></div>
+<p>On a new install with nothing connected, it prints this:</p>
+<pre><code>ok    Node 22.24.0
+ok    The project folder is in a good place
+ok    Your data folder is private to you
+ok    The database is healthy
+note  Nothing is connected yet
+      Run npm run connect, followed by your brand.
+note  No backup yet
+      The first sync makes one.
+note  The dashboard is not running
+      Run npm run schedule, or npm run start in a second window.</code></pre>
+<details><summary>“command not found: npm” or “node”</summary><p>Node is not installed, or Terminal was open while you installed it. Close Terminal, open it again and try once more. If that does not help, install the LTS version from <a href="https://nodejs.org/en/download">nodejs.org</a>.</p></details>
+<details><summary>“EADDRINUSE” or “already using http://127.0.0.1:4321”</summary><p>Dayline is already running. Open <a href="http://127.0.0.1:4321">http://127.0.0.1:4321</a>. If you want to start it afresh, find the Terminal window it runs in and press <kbd>Control</kbd> and <kbd>C</kbd>.</p></details>
+<details><summary>The page does not open</summary><p>Dayline is not running. In the Dayline folder, run <code>npm start</code>, or <code>npm run schedule</code> to have it always on. The address works only on the Mac Dayline is installed on.</p></details>
+<details><summary>The download did not finish</summary><p>Check the internet and run the installer again. A work or school network may block npm. Try another network.</p></details>
+<details><summary>“There is already something at …/Dayline”</summary><p>You have a folder called Dayline that the installer did not make, and it will not touch it. Rename that folder, then run the installer again.</p></details>
+<details><summary>Still sample data after connecting</summary><p>On Sources, press <b>Show my own data</b>. If it is still there, run <code>npm run doctor</code>.</p></details>
+<details><summary>“The clipboard does not hold the key”</summary><p>Something else was copied last. Copy the key again, then go straight to Terminal and press <kbd>Return</kbd>. If the brand no longer shows it, make a new one.</p></details>
+<details><summary>My routes are missing</summary><p>They arrive a few at a time after the first load. To fetch more now and see what became of each, run <code>npm run routes</code>. Indoor workouts and WHOOP have none.</p></details>
+<details><summary>Readings stopped arriving</summary><p>Open Sources. It says which connection needs you and what to press. Also check that your watch has synced with its own app.</p></details>
+</section>
+
+<section id="privacy">
+<h2>Your data</h2>
+<ul>
+<li>Your readings, check-ins and plans are kept on your Mac. There is no Dayline account, and nothing is sent to whoever sold you this kit.</li>
+<li>Dayline can be opened only on the Mac it runs on.</li>
+<li>It talks to the brand you connected and to your calendar’s link, if you added one. When you open a route or its picture on the Calendar, OpenFreeMap sees which area you are looking at. If you add an assistant and press Ask, that company gets what the <a href="#assistant">assistant section</a> describes.</li>
+<li>Keys and sign-ins are in a file only your Mac account can read. To cancel one, delete the key or remove Dayline’s access on the brand’s own page.</li>
+</ul>
+</section>
+
+<section id="limits">
+<h2>Good to know</h2>
+<ul>
+<li><b>This is not medical advice.</b> Readiness, load, energy, recovery and caffeine are estimates made by Dayline, and will not match a brand’s own scores. Ask a doctor about anything that worries you.</li>
+<li><b>Brands can change their rules.</b> Dayline depends on what each one allows. Garmin’s personal key is for your own use only.</li>
+<li><b>HRV comes from one device.</b> Brands measure it differently, so Dayline does not mix them.</li>
+</ul>
+<h3>What has been checked in version {{version}}</h3>
+<ul>
+<li>Garmin has been used with a real account and watch, on a Mac.</li>
+<li>WHOOP, COROS, Apple Watch and Oura follow each brand’s own documents and passed tests with stand-ins. They have not been tried with a real account yet, so compare the numbers.</li>
+<li>Calendar links passed tests with files written like Google’s and Outlook’s, not with live calendars.</li>
+<li>Claude and Gemini have answered real requests for plans. Codex, models on this computer and other services have not been tried with a real account or model.</li>
+<li>The installer, the by-hand steps and an install by Claude Code have been run in full on a Linux test computer, with Node 22. The installer was also run with Node 26. None of them has been run on a Mac yet, and Codex has not been tried.</li>
+</ul>
+<p class="small">Dayline {{version}}. Maps: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Typefaces: Inter and Inter Tight, under the SIL Open Font License. Others’ parts and their licences are listed in <code>CREDITS.txt</code>. Dayline is not made or approved by any brand named here.</p>
+</section>
+</main>
+</div>
+<script>
+for (const box of document.querySelectorAll(".cmd")) {
+  const text = box.querySelector("code").textContent, b = document.createElement("button");
+  b.type = "button"; b.textContent = "Copy"; b.setAttribute("aria-label", "Copy: " + text);
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); b.focus(); }
+    b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1600);
+  };
+  box.append(b);
+}
+const links = [...document.querySelectorAll("nav a")];
+const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) for (const a of links) { const on = a.hash === "#" + e.target.id; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); } }, { rootMargin: "0px 0px -75% 0px" });
+document.querySelectorAll("section").forEach((s) => seen.observe(s));
+</script>
+</body>
+</html>

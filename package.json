@@ -1,15 +1,16 @@
 {
   "name": "dayline-health",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "node scripts/next.mjs dev",
     "build": "node scripts/next.mjs build",
     "start": "node scripts/next.mjs start",
+    "kit": "node scripts/kit.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "playwright test",
     "connect": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts connect",

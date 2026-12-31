@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { tile } from "./tile";
+import { MAP_HOST, pretendMap } from "./tile";
 
 const screens = ["today", "check-in", "sleep", "body", "training", "plan", "routes", "trends", "review", "calendar", "sources"];
 
@@ -15,10 +15,10 @@ for (const name of screens) {
     page.on("pageerror", (e) => problems.push(e.message));
     page.on("request", (r) => {
       const url = new URL(r.url());
-      if (url.protocol.startsWith("http") && url.hostname !== "127.0.0.1" && !(url.hostname === "tile.openstreetmap.org" && ["routes", "calendar"].includes(name))) problems.push(`outside request: ${r.url()}`);
+      if (url.protocol.startsWith("http") && url.hostname !== "127.0.0.1" && !(url.hostname === MAP_HOST && ["routes", "calendar"].includes(name))) problems.push(`outside request: ${r.url()}`);
     });
 
-    await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: tile }));
+    await pretendMap(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${name}`);
     await page.waitForLoadState("networkidle");

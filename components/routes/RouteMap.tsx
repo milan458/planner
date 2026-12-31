@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MapLibre, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { still } from "@/components/motion";
+import { night } from "./night";
 import type { RouteSegment } from "@/lib/views/route";
 
 type Props = { segments: RouteSegment[]; label: string; /** A place on the route to point out. */ marker?: [number, number] | null; className?: string };
@@ -19,7 +20,7 @@ function dot(className: string) {
   return el;
 }
 
-/** The route on OpenStreetMap, darkened to suit Night. Without WebGL, the route alone. */
+/** The route on a map drawn for Night. Without WebGL, the route alone. */
 export function RouteMap({ segments, label, marker, className = "" }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre>(null);
@@ -41,20 +42,7 @@ export function RouteMap({ segments, label, marker, className = "" }: Props) {
           attributionControl: false,
           cooperativeGestures: true,
           fadeDuration: still() ? 0 : 200,
-          style: {
-            version: 8,
-            sources: {
-              osm: {
-                type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19,
-                attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
-              },
-            },
-            layers: [
-              { id: "ground", type: "background", paint: { "background-color": "#0B0F1C" } },
-              // Swapping the brightness ends turns the light map dark.
-              { id: "osm", type: "raster", source: "osm", paint: { "raster-brightness-min": 0.82, "raster-brightness-max": 0.03, "raster-saturation": -0.85, "raster-contrast": 0.1, "raster-opacity": 0.75 } },
-            ],
-          },
+          style: night,
         });
         map.current = m;
         m.addControl(new AttributionControl({ compact: false }));
@@ -92,7 +80,7 @@ export function RouteMap({ segments, label, marker, className = "" }: Props) {
   return (
     <div className={`relative flex overflow-hidden rounded-[14px] bg-[#0B0F1C] ${className}`}>
       <div ref={box} role="region" aria-label={label} className="route-map flex-1" />
-      {offline && <p role="status" className="absolute top-2 left-2 rounded-lg bg-bg/80 px-2.5 py-1.5 text-xs text-mut">Map images did not load. Your route is still shown.</p>}
+      {offline && <p role="status" className="absolute top-2 left-2 rounded-lg bg-bg/80 px-2.5 py-1.5 text-xs text-mut">The map did not load. Your route is still shown.</p>}
     </div>
   );
 }
@@ -112,7 +100,7 @@ function FlatRoute({ segments, label, className }: { segments: RouteSegment[]; l
           <path key={i} d={`M${s.line.map(at).join("L")}`} stroke={s.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         ))}
       </svg>
-      <p className="text-xs text-mut">Map images need WebGL, which this browser has turned off.</p>
+      <p className="text-xs text-mut">The map needs WebGL, which this browser has turned off.</p>
     </div>
   );
 }
