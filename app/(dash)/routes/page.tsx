@@ -7,7 +7,7 @@ import { Gap } from "@/components/ui/Gap";
 import { span12, span3, span4 } from "@/components/ui/spans";
 import { readRoute } from "@/lib/data/routes";
 import { longDate, shortDate } from "@/lib/date";
-import { distance, pace } from "@/lib/format";
+import { distance, pace, plural } from "@/lib/format";
 import { dataset, load } from "@/lib/server";
 import { routeView, runStats } from "@/lib/views/route";
 
@@ -22,10 +22,16 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
   const points = picked ? readRoute(db, picked) : [];
 
   if (!picked || points.length < 2) {
+    const { waiting, unread } = db.get<{ waiting: number; unread: number }>("SELECT count(*) FILTER (WHERE route_state = 'wanted') AS waiting, count(*) FILTER (WHERE route_state = 'unread') AS unread FROM workout")!;
+    const why = waiting
+      ? `${plural(waiting, "workout")} waiting for a route. They load a few at a time with each sync. To load them now, run npm run routes.`
+      : unread
+        ? `${plural(unread, "route file")} could not be read. Run npm run routes to try again and see why.`
+        : "WHOOP and Oura do not share GPS tracks here. Garmin, COROS and Apple Watch can.";
     return (
-      <Screen verdict="No routes yet." fact="They appear after a workout recorded with GPS.">
+      <Screen verdict="No routes yet." fact={waiting ? "They are on their way." : "They appear after a workout recorded with GPS."}>
         <Card label="Routes" className={`${span12} min-h-[240px]`}>
-          <Gap>WHOOP and Oura do not share GPS tracks here. Garmin, COROS and Apple Watch can.</Gap>
+          <Gap>{why}</Gap>
         </Card>
       </Screen>
     );

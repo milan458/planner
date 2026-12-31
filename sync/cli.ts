@@ -10,7 +10,7 @@ import { GARMIN_KEY_PAGE, isSource, sourceIds, sources, type SourceId } from "@/
 import { backUp } from "./backup";
 import { clearClipboard, openPage, readClipboard } from "./computer";
 import { doctor } from "./doctor";
-import { markConnected, syncSource, type SourceRow } from "./engine";
+import { askAgain, markConnected, syncSource, type SourceRow } from "./engine";
 import { lock } from "./lock";
 import { isScheduled, schedule, unschedule } from "./schedule";
 import { connectFolder, dayFiles, likelyFolders } from "./sources/apple";
@@ -149,6 +149,30 @@ async function connect() {
   }
 }
 
+/** Fetches routes now, and says what became of each one. */
+async function routes() {
+  const db = realDb();
+  const free = await lock();
+  if (!free) return void say("A sync is running. Try again when it has finished.");
+  try {
+    const ids = db.all<{ id: SourceId }>("SELECT id FROM source ORDER BY connected_at, id").map((s) => s.id);
+    if (!ids.length) return void say("Nothing is connected yet. Run: npm run connect");
+    for (const id of ids) {
+      if (id === "whoop" || id === "oura") {
+        say(`${sources[id].name} does not share GPS routes.`);
+        continue;
+      }
+      if (id !== "apple") askAgain(db, id);
+      await runSync(db, [id], true);
+      const n = (where: string) => db.get<{ n: number }>(`SELECT count(*) AS n FROM workout WHERE source = ? AND ${where}`, id)!.n;
+      say(`\n${sources[id].name}\n  Workouts:              ${n("1")}\n  With a distance:       ${n("distance_m > 0")}\n  Routes ready:          ${n("route_state = 'done'")}\n  Waiting:               ${n("route_state = 'wanted'")}\n  Recorded without GPS:  ${n("route_state = 'none'")}\n  Could not be read:     ${n("route_state = 'unread'")}`);
+      if (n("route_state = 'wanted'") && n("route_state = 'done'")) say("  More arrive with each hourly sync, or run this again now.");
+    }
+  } finally {
+    free();
+  }
+}
+
 /** The last 3 days exactly as stored, to hold next to the brand's own app. */
 function check(db: Db) {
   const today = toLocalIso(Date.now()).slice(0, 10);
@@ -170,6 +194,7 @@ function check(db: Db) {
 const commands: Record<string, () => unknown> = {
   sync,
   connect,
+  routes,
   check: () => check(realDb()),
   async doctor() {
     const marks = { ok: "ok  ", warn: "note", bad: "FIX " };

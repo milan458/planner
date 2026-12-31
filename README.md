@@ -47,6 +47,7 @@ This syncs every hour and starts the dashboard when you sign in, on Mac and Wind
 | Command | What it does |
 | --- | --- |
 | `npm run sync` | Fetches new readings now |
+| `npm run routes` | Fetches GPS routes now and says what happened to them |
 | `npm run check` | Prints the last 3 days as stored |
 | `npm run doctor` | Finds problems and says how to fix them |
 

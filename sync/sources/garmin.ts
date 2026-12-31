@@ -1,6 +1,6 @@
 import { toLocalIso } from "@/lib/date";
 import { minutes, reading, tidyName, workoutType } from "../convert";
-import { fitTrack } from "../fit";
+import { fileTrack } from "../fit";
 import { AuthError, baseUrl, refused, request } from "../http";
 import { readSecret, writeSecret } from "../secrets";
 import type { Reader } from "../types";
@@ -29,7 +29,11 @@ export async function connectGarmin(key: string) {
 
 type Summary = { calendarDate: string; movement?: { steps?: { value?: number } }; heartRate?: { restingValue?: number }; respiration?: { avgValue?: number }; pulseOx?: { avgValue?: number } };
 type Night = { calendarDate: string; sleepTimeSeconds?: number; deepSleepSeconds?: number; lightSleepSeconds?: number; remSleepSeconds?: number; awakeSleepSeconds?: number; sleepStartTimestampGMT?: number; sleepEndTimestampGMT?: number; sleepStartTimestampLocal?: number; sleepEndTimestampLocal?: number };
-type Activity = { activityId: number; activityName?: string; activityType?: { typeKey?: string }; startTimeLocal: string; startTimeGMT: string; distance?: number; duration: number; averageHR?: number; maxHR?: number; elevationGain?: number; hasPolyline?: boolean };
+type Activity = { activityId: number; activityName?: string; activityType?: { typeKey?: string }; startTimeLocal: string; startTimeGMT: string; distance?: number; duration: number; averageHR?: number; maxHR?: number; elevationGain?: number; hasPolyline?: boolean; startLatitude?: number };
+
+/** Garmin does not always say whether there is a track, so ask for the file unless GPS makes no sense. */
+const mayHaveRoute = (a: Activity, kind: string) =>
+  a.hasPolyline === true || a.startLatitude != null || (a.hasPolyline == null && (a.distance ?? 0) > 0 && !/indoor|treadmill|virtual|lap_swimming|pool/i.test(kind));
 
 /** Garmin gives the same moment in local time and in UTC. The difference is the offset. */
 const localStamp = (local: number, gmt: number) => toLocalIso(gmt, Math.round((local - gmt) / 60_000));
@@ -45,7 +49,7 @@ export function garmin(): Reader {
     secret = await exchange(secret!.key);
     writeSecret("garmin", secret);
   };
-  async function get(path: string) {
+  async function get(path: string, isFile = false) {
     if (!secret!.pass || (secret!.passExpires ?? 0) < Date.now() + 3_600_000) if (!renewed) await renew();
     const call = () => request(`${base()}${path}`, { headers: { authorization: `Bearer ${secret!.pass}` }, gapMs: 1000 });
     let res = await call();
@@ -53,6 +57,7 @@ export function garmin(): Reader {
       await renew();
       res = await call();
     }
+    if (!res.ok && isFile && res.status !== 401) throw new Error(`Garmin refused the file (${res.status})`);
     if (!res.ok && res.status !== 404) throw refused(res, "Garmin");
     return res;
   }
@@ -97,7 +102,7 @@ export function garmin(): Reader {
           const kind = a.activityType?.typeKey ?? "";
           return {
             id: String(a.activityId), start: localStamp(utc(a.startTimeLocal), utc(a.startTimeGMT)), type: workoutType(kind), name: a.activityName?.trim() || tidyName(kind),
-            durationS: a.duration, distanceM: reading(a.distance), ascentM: reading(a.elevationGain), avgHr: reading(a.averageHR), maxHr: reading(a.maxHR), route: a.hasPolyline === true,
+            durationS: a.duration, distanceM: reading(a.distance), ascentM: reading(a.elevationGain), avgHr: reading(a.averageHR), maxHr: reading(a.maxHR), route: mayHaveRoute(a, kind),
           };
         }),
       };
@@ -106,8 +111,8 @@ export function garmin(): Reader {
       perRun: 25,
       perDay: 300,
       async read(id) {
-        const res = await get(`/download-service/files/activity/${encodeURIComponent(id)}`);
-        return res.status === 200 ? fitTrack(new Uint8Array(await res.arrayBuffer())) : [];
+        const res = await get(`/download-service/files/activity/${encodeURIComponent(id)}`, true);
+        return fileTrack(new Uint8Array(await res.arrayBuffer()));
       },
     },
   };

@@ -23,7 +23,7 @@ CREATE TABLE workout (
   type TEXT NOT NULL, name TEXT NOT NULL,
   duration_s REAL NOT NULL, distance_m REAL, ascent_m REAL,
   avg_hr REAL, max_hr REAL,
-  route_state TEXT NOT NULL DEFAULT 'none'           -- none | wanted | done
+  route_state TEXT NOT NULL DEFAULT 'none'           -- none | wanted | unread | done
 ) STRICT;
 CREATE INDEX workout_date ON workout(date);
 

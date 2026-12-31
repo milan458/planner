@@ -43,6 +43,9 @@ export class Brand {
   secret = `test-secret-${randomUUID()}`;
   access = "";
   refresh = "";
+  /** What Garmin says about GPS, and what it sends as the file. */
+  gps: "said" | "silent" = "said";
+  file: "fit" | "gpx" | "tcx" | "refused" | "down" = "fit";
   /** Tokens go stale at once, to force a renewal every run. */
   shortLived = false;
   private challenge = "";
@@ -151,11 +154,20 @@ export class Brand {
     }
     if (url.pathname === "/activitylist-service/activities/search/activities") {
       const plain = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
-      const list = dateRange(from, to).filter((d) => d >= FIRST && d <= TODAY && truth(d).workout).map((d) => ({ activityId: Date.parse(d) / DAY, activityName: "Morning Run", activityType: { typeKey: "running" }, startTimeLocal: plain(epoch(d, 7) + OFFSET * 60000), startTimeGMT: plain(epoch(d, 7)), distance: 8000, duration: 2500, averageHR: 145, maxHR: 171, elevationGain: 40, hasPolyline: true }));
+      const list = dateRange(from, to).filter((d) => d >= FIRST && d <= TODAY && truth(d).workout).map((d) => ({ activityId: Date.parse(d) / DAY, activityName: "Morning Run", activityType: { typeKey: "running" }, startTimeLocal: plain(epoch(d, 7) + OFFSET * 60000), startTimeGMT: plain(epoch(d, 7)), distance: 8000, duration: 2500, averageHR: 145, maxHR: 171, elevationGain: 40, ...(this.gps === "said" && { hasPolyline: true }) }));
       const at = Number(q.get("start"));
       return send(200, list.slice(at, at + Number(q.get("limit"))));
     }
     const file = /^\/download-service\/files\/activity\/(\d+)$/.exec(url.pathname);
+    if (file && this.file === "refused") return send(403);
+    if (file && this.file === "down") return send(500);
+    if (file && (this.file === "gpx" || this.file === "tcx")) {
+      const spots = Array.from({ length: 60 }, (_, i) => ({ lat: 40.77 + i * 0.0001, time: new Date(Number(file[1]) * DAY + i * 5000).toISOString() }));
+      const xml = this.file === "gpx"
+        ? `<?xml version="1.0"?><gpx><trk><trkseg>${spots.map((p) => `<trkpt lat="${p.lat}" lon="-73.97"><ele>20</ele><time>${p.time}</time></trkpt>`).join("")}</trkseg></trk></gpx>`
+        : `<?xml version="1.0"?><TrainingCenterDatabase><Track>${spots.map((p) => `<Trackpoint><Time>${p.time}</Time><Position><LatitudeDegrees>${p.lat}</LatitudeDegrees><LongitudeDegrees>-73.97</LongitudeDegrees></Position><AltitudeMeters>20</AltitudeMeters></Trackpoint>`).join("")}</Track></TrainingCenterDatabase>`;
+      return send(200, zipSync({ [`${file[1]}.${this.file}`]: new TextEncoder().encode(xml) }));
+    }
     if (file) return send(200, zipSync({ [`${file[1]}_ACTIVITY.fit`]: fitFile(Number(file[1]) * DAY) }));
     return send(404);
   }

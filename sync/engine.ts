@@ -11,10 +11,13 @@ import type { Batch, Reader } from "./types";
 
 const FIRST_LOAD_DAYS = 365;
 const LATE_DAYS = 7;
+const ROUTE_TRIES = 5;
+/** Raised when more kinds of route can be read, so that skipped ones are asked for once more. */
+const ROUTE_RULES = 2;
 
 export type SourceRow = { id: SourceId; state: string; connected_at: string; last_success: string | null; newest_reading: string | null; key_expiry: string | null; message: string | null; retry_after: string | null; progress: string | null };
 /** `through`: loaded up to this day. `until`: the first load has worked back to this day, on its way to `target`. */
-export type Progress = { through?: string; until?: string; target: string; routeDay?: string; routesUsed?: number };
+export type Progress = { through?: string; until?: string; target: string; routeDay?: string; routesUsed?: number; tries?: Record<string, number>; routeRules?: number };
 
 export const readerFor = (id: SourceId): Reader => ({ whoop, garmin, coros, apple: () => apple("apple"), oura: () => apple("oura") })[id]();
 
@@ -83,8 +86,50 @@ export async function syncSource(db: Db, id: SourceId, { force = false, say = (_
     });
   };
 
+  let routesNow = 0;
+  /** Newest first and slowly, because brands limit file downloads. One bad file never holds up the rest. */
+  async function routes(reader: Reader) {
+    if (!reader.route) return;
+    if (progress.routeDay !== today) Object.assign(progress, { routeDay: today, routesUsed: 0 });
+    const tries = (progress.tries ??= {});
+    const waiting = db.all<{ id: string }>("SELECT id FROM workout WHERE source = ? AND route_state = 'wanted' ORDER BY start DESC", id).sort((a, b) => (tries[a.id] ?? 0) - (tries[b.id] ?? 0));
+    let failedInARow = 0;
+    for (const w of waiting) {
+      if (routesNow >= reader.route.perRun || (progress.routesUsed ?? 0) >= reader.route.perDay || failedInARow === 5) break;
+      routesNow++;
+      progress.routesUsed = (progress.routesUsed ?? 0) + 1;
+      let state = "wanted";
+      let points: ReturnType<typeof buildRoute> = [];
+      try {
+        points = buildRoute(await reader.route.read(w.id.slice(id.length + 1)));
+        state = points.length > 1 ? "done" : "none";
+        delete tries[w.id];
+        failedInARow = 0;
+      } catch (e) {
+        if (e instanceof AuthError || (e instanceof LaterError && e.retryAt)) throw e;
+        failedInARow++;
+        tries[w.id] = (tries[w.id] ?? 0) + 1;
+        if (tries[w.id]! >= ROUTE_TRIES) {
+          state = "unread";
+          delete tries[w.id];
+        }
+        warnings.add(`Some routes could not be loaded: ${e instanceof Error ? e.message.replace(/\.$/, "") : "unknown reason"}.`);
+      }
+      db.transaction(() => {
+        if (points.length > 1) putRoute(db, w.id, points);
+        db.run("UPDATE workout SET route_state = ? WHERE id = ?", state, w.id);
+        set({ progress: JSON.stringify(progress) });
+      });
+      if (routesNow % 5 === 0) say(`${name}: ${routesNow} route files read`);
+    }
+  }
+
   try {
     const reader = readerFor(id);
+    if (reader.route && progress.routeRules !== ROUTE_RULES) {
+      askAgain(db, id);
+      progress.routeRules = ROUTE_RULES;
+    }
     // 1. New days, and the last week again: devices upload late and scores get corrected.
     let from = addDays(progress.through && progress.through < today ? progress.through : today, -LATE_DAYS);
     const first = from;
@@ -99,6 +144,9 @@ export async function syncSource(db: Db, id: SourceId, { force = false, say = (_
     progress.until ??= first;
     set({ last_success: nowIso(), newest_reading: newestReading(db, id), state: "connected", message: null, retry_after: null, progress: JSON.stringify(progress) });
 
+    // The newest routes come before the long first load, so there is something to see.
+    await routes(reader);
+
     // 2. The first load, working backwards a page at a time.
     while (progress.until > progress.target) {
       const start = addDays(progress.until, -reader.chunkDays);
@@ -109,24 +157,8 @@ export async function syncSource(db: Db, id: SourceId, { force = false, say = (_
       say(`${name}: ${daysBetween(begin, today)} of ${daysBetween(progress.target, today)} days`);
     }
 
-    // 3. Routes, newest first and slowly, because brands limit file downloads.
-    if (reader.route) {
-      if (progress.routeDay !== today) Object.assign(progress, { routeDay: today, routesUsed: 0 });
-      const room = Math.min(reader.route.perRun, reader.route.perDay - (progress.routesUsed ?? 0));
-      for (const w of db.all<{ id: string }>("SELECT id FROM workout WHERE source = ? AND route_state = 'wanted' ORDER BY start DESC LIMIT ?", id, Math.max(0, room))) {
-        progress.routesUsed = (progress.routesUsed ?? 0) + 1;
-        set({ progress: JSON.stringify(progress) });
-        const raw = await reader.route.read(w.id.slice(id.length + 1)).catch((e: unknown) => {
-          if (e instanceof AuthError || e instanceof LaterError) throw e;
-          return []; // A file that cannot be read will not get better by asking hourly.
-        });
-        const points = buildRoute(raw);
-        db.transaction(() => {
-          if (points.length > 1) putRoute(db, w.id, points);
-          db.run("UPDATE workout SET route_state = ? WHERE id = ?", points.length > 1 ? "done" : "none", w.id);
-        });
-      }
-    }
+    // 3. Whatever room is left goes to older routes.
+    await routes(reader);
     set({ message: [...warnings].join(" ") || null, last_success: nowIso() });
     const after = counts(db, id);
     const change = (k: keyof typeof after, label: string) => `${after[k]} ${label}${after[k] === before[k] ? "" : ` (${after[k] > before[k] ? "+" : ""}${after[k] - before[k]})`}`;
@@ -143,6 +175,10 @@ export async function syncSource(db: Db, id: SourceId, { force = false, say = (_
     return { ok: false, line: `${name}: ${text} Nothing was lost. The next run will catch up.` };
   }
 }
+
+/** Puts skipped workouts that covered a distance back in line for their route. */
+export const askAgain = (db: Db, id: SourceId) =>
+  db.run("UPDATE workout SET route_state = 'wanted' WHERE source = ? AND route_state IN ('none', 'unread') AND distance_m > 0", id);
 
 /** Called after a sign-in or key has been accepted. */
 export function markConnected(db: Db, id: SourceId, keyExpiry: string | null = null) {

@@ -14,6 +14,7 @@
     "test": "playwright test",
     "connect": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts connect",
     "sync": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts sync",
+    "routes": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts routes",
     "check": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts check",
     "doctor": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts doctor",
     "schedule": "node --disable-warning=ExperimentalWarning --import tsx sync/cli.ts schedule",

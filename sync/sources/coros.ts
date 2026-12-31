@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { addDays, dateRange, toLocalIso } from "@/lib/date";
 import { longestPerDate, reading, tidyName, workoutType } from "../convert";
-import { fitTrack } from "../fit";
+import { fileTrack } from "../fit";
 import { AuthError, baseUrl, LaterError, refused, request } from "../http";
 import { PORT, signIn } from "../oauth";
 import { readSecret, writeSecret } from "../secrets";
@@ -158,12 +158,13 @@ export function coros(): Reader {
         const [labelId, sportType] = id.split("~");
         const text = await call("queryActivityFitFileDownloadUrls", { labelId, sportType: Number(sportType) });
         const url = /https?:\/\/[^\s"'<>)\]]+/.exec(text)?.[0];
-        if (!url) return [];
+        if (!url) throw new Error("COROS gave no file");
         const u = new URL(url);
         if (u.protocol !== "https:" && u.origin !== base()) return [];
         // The link carries its own permission, so the sign-in is not sent along.
         const res = await request(url);
-        return res.ok ? fitTrack(new Uint8Array(await res.arrayBuffer())) : [];
+        if (!res.ok) throw new Error(`COROS refused the file (${res.status})`);
+        return fileTrack(new Uint8Array(await res.arrayBuffer()));
       },
     },
   };
