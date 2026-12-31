@@ -4,6 +4,7 @@ import { PlanForm, RemoveButton, SetForm } from "@/components/calendar/Forms";
 import { LineChart } from "@/components/charts/LineChart";
 import { RouteMap } from "@/components/routes/RouteMap";
 import { Screen } from "@/components/shell/Screen";
+import { Arrow } from "@/components/ui/Arrow";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Gap } from "@/components/ui/Gap";
@@ -51,17 +52,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <Screen {...v.headline}>
       <Card label="Month" className={`${span8} row-span-2`}>
         <nav aria-label="Month" className="flex items-center gap-1.5">
-          {([[-1, "Previous month", "M8 2L4 6l4 4"], [1, "Next month", "M4 2l4 4-4 4"]] as const).map(([step, name, d]) => (
-            <Link key={name} href={`/calendar?day=${addMonths(month, step)}`} aria-label={name} scroll={false} className="order-1 flex size-11 items-center justify-center rounded-full border border-line hover:bg-white/8">
-              <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3.5 fill-none stroke-current" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d={d} />
-              </svg>
-            </Link>
-          ))}
           <h3 className="num flex-1 text-[22px]">
             {monthName(month)} {month.slice(0, 4)}
           </h3>
-          <Link href="/calendar" scroll={false} className="order-2 flex min-h-11 items-center rounded-full border border-line px-4 font-medium hover:bg-white/8">
+          <Arrow back href={`/calendar?day=${addMonths(month, -1)}`} name="Previous month" />
+          <Arrow href={`/calendar?day=${addMonths(month, 1)}`} name="Next month" />
+          <Link href="/calendar" scroll={false} className="flex min-h-11 items-center rounded-full border border-line px-4 font-medium hover:bg-white/8">
             Today
           </Link>
         </nav>

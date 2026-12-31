@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { addDays } from "../lib/date";
+import { addDays, dateRange } from "../lib/date";
 import { Brand, TODAY, truth } from "./sync/brands";
 import { makeHome } from "./sync/setup";
 import { tile } from "./tile";
@@ -32,7 +32,7 @@ async function look(page: Page, label: string) {
   await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: tile }));
   for (const [size, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    for (const name of ["today", "check-in", "training", "routes", "calendar", "sources"]) {
+    for (const name of ["today", "check-in", "sleep", "training", "routes", "trends", "calendar", "sources"]) {
       const problems: string[] = [];
       const note = (m: { type(): string; text(): string }) => m.type() === "error" && problems.push(m.text());
       page.on("console", note);
@@ -68,6 +68,11 @@ test("nothing connected: no guess and no zero", async ({ page }) => {
   await expect(card(page, "Tomorrow")).toContainText("there is none yet");
   await page.goto(url("/calendar"));
   await expect(card(page, "Month distance")).toContainText("–");
+  await page.goto(url("/trends"));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("No history yet.");
+  for (const name of ["HRV", "Resting HR", "Sleep", "Readiness", "Steps", "Training"]) await expect(card(page, name).locator(".num")).toHaveText("–");
+  await page.goto(url("/sleep"));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("No sleep recorded yet.");
 });
 
 test("connected: every screen shows the stored readings", async ({ page }) => {
@@ -81,6 +86,10 @@ test("connected: every screen shows the stored readings", async ({ page }) => {
   const t = truth(TODAY);
   await expect(card(page, "HRV")).toContainText(String(t.hrv));
   await expect(card(page, "Resting HR")).toContainText(String(t.rhr));
+  // The averages on screen, worked out again here from what the stand-in Garmin sent.
+  const days = dateRange(addDays(TODAY, -90), TODAY).map((d) => truth(d)).filter((d) => !d.noWatch);
+  await page.goto(url("/trends?range=3m"));
+  await expect(card(page, "HRV").locator(".num")).toHaveText(String(Math.round(days.reduce((a, d) => a + d.hrv, 0) / days.length)));
   await page.goto(url("/sources"));
   await expect(card(page, "Connections")).toContainText("Working");
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CardGrid } from "@/components/shell/CardGrid";
 import { TopBar, type BarProps } from "@/components/shell/TopBar";
 import { Pills } from "@/components/three/Pills";
@@ -20,7 +20,13 @@ import { CaffeineChart } from "./CaffeineChart";
 import { useCheckin } from "./useCheckin";
 
 type Props = {
-  bar: BarProps; initial: Checkin; nowHour: number; readiness: number | null;
+  bar: BarProps; initial: Checkin; nowHour: number;
+  /** Today's score, or for a day gone by, the score of the morning after it. */
+  readiness: number | null;
+  /** A day gone by, being looked at or filled in. */
+  past: boolean; logged: boolean;
+  /** The strip of days, under the headline. */
+  children: ReactNode;
   goals: { waterMl: number; proteinG: number; sleepMin: number; supplements: string[] };
 };
 
@@ -44,10 +50,13 @@ const fromTime = (text: string) => {
 };
 const quarter = (hour: number) => Math.floor(hour * 4) / 4;
 
-export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props) {
+export function CheckinBoard({ bar, initial, nowHour, readiness, past, logged, goals, children }: Props) {
   const { state, change, failed } = useCheckin(bar.date, initial);
   const [dose, setDose] = useState("");
-  const [doseTime, setDoseTime] = useState("");
+  // On a day gone by "now" means nothing, so the time is always there to see and change.
+  const usualTime = past ? "09:00" : "";
+  const [doseTime, setDoseTime] = useState(usualTime);
+  const day = past ? "that day" : "today";
 
   const taken = goals.supplements.map((_, i) => Boolean(state.supplements[i]));
   const takenCount = taken.filter(Boolean).length;
@@ -55,7 +64,7 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
 
   const addWater = (ml: number) => change((s) => ({ waterMl: clamp(s.waterMl + ml, 0, 10_000) }));
   const addProtein = (g: number) => change((s) => ({ proteinG: clamp(s.proteinG + g, 0, 600) }));
-  const addCup = (mg: number, t = quarter(nowHour)) =>
+  const addCup = (mg: number, t = fromTime(doseTime) ?? quarter(past ? 9 : nowHour)) =>
     change((s) => (s.cups.length >= MAX_CUPS ? {} : { cups: [...s.cups, { t, mg: clamp(Math.round(mg), 1, 600) }].sort((a, b) => a.t - b.t) }));
 
   const inBed = hoursInBed(state.bedtime, state.wake);
@@ -68,18 +77,19 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
 
   return (
     <main className="flex min-w-0 flex-col gap-3.5">
-      <TopBar {...bar} verdict={done === 3 ? "All done." : "Check in."} fact={`${done} of 3 daily goals done.`} />
+      <TopBar {...bar} verdict={past ? `${bar.dateLabel}.` : done === 3 ? "All done." : "Check in."} fact={past && !logged ? "Nothing logged yet." : `${done} of 3 daily goals done.`} />
       <p role="status" className={failed ? "px-1 text-amber" : "sr-only"}>
         {failed ? "Not saved. Check that Dayline is still running, then change anything to try again." : ""}
       </p>
       <CardGrid>
+        {children}
         <Card label="Water" className={`${span3} min-h-[330px]`}>
           <div className="absolute top-10 -right-3 bottom-[118px] w-[56%] max-phone:right-2 max-phone:w-[45%]">
             <Vessel kind="glass" level={clamp(state.waterMl / (goals.waterMl * 1.2), 0, 1)} />
           </div>
           <div className="relative">
             <Count value={state.waterMl / 1000} digits={1} className="num text-[44px]" /> <span className="text-mut">L</span>
-            <p className="text-[13px] text-mut">of {(goals.waterMl / 1000).toFixed(1)} L today</p>
+            <p className="text-[13px] text-mut">of {(goals.waterMl / 1000).toFixed(1)} L {day}</p>
           </div>
           <div className="relative mt-auto flex flex-col gap-1.5">
             <div className="flex gap-1.5">
@@ -92,7 +102,7 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
           </div>
         </Card>
 
-        <Card label="Tonight" note="Drag either end, or type" className={`${span5} min-h-[330px]`}>
+        <Card label={past ? "That night" : "Tonight"} note={past && !logged ? "Carried over, not logged" : "Drag either end, or type"} className={`${span5} min-h-[330px]`}>
           <div className="flex flex-1 flex-wrap items-center justify-center gap-x-7 gap-y-4">
             <BedtimeDial bedtime={state.bedtime} wake={state.wake} onChange={(end, hour) => change({ [end]: hour })} />
             <div className="flex w-[150px] flex-col gap-3">
@@ -115,7 +125,7 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
           </div>
         </Card>
 
-        <Card label="Energy" note="How do you feel?" className={`${span4} min-h-[330px]`}>
+        <Card label="Energy" note={past ? "How did you feel?" : "How do you feel?"} className={`${span4} min-h-[330px]`}>
           <div className="flex flex-1 flex-col items-center justify-center gap-5">
             <div aria-hidden="true" className="orb relative size-24 transition-transform duration-700 ease-settle" style={{ transform: `scale(${0.7 + (state.energy ?? 3) * 0.1})`, opacity: state.energy == null ? 0.35 : 1 }}>
               <i className="-inset-3.5! border border-white/25" />
@@ -152,7 +162,7 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
           </div>
           <div className="relative">
             <Count value={state.proteinG} className="num text-[44px]" /> <span className="text-mut">g</span>
-            <p className="text-[13px] text-mut">of {goals.proteinG} g today</p>
+            <p className="text-[13px] text-mut">of {goals.proteinG} g {day}</p>
           </div>
           <div className="relative mt-auto flex flex-col gap-1.5">
             <div className="flex gap-1.5">
@@ -174,7 +184,7 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
           <div className="grid grid-cols-3 gap-1.5">
             {drinks.map(([name, mg]) => (
               <button key={name} type="button" onClick={() => addCup(mg)} className="min-h-11 rounded-xl border border-line bg-white/6 py-1 text-[13px] leading-tight font-medium hover:bg-white/10">
-                +{mg} <span className="sr-only">milligrams now: </span>
+                +{mg} <span className="sr-only">{past ? "milligrams at the time below" : "milligrams now"}: </span>
                 <small className="block text-[11px] font-normal text-mut">{name}</small>
               </button>
             ))}
@@ -183,19 +193,31 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
             className="grid grid-cols-[1fr_1.35fr_auto] gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
-              if (Number(dose) >= 1) addCup(Number(dose), fromTime(doseTime) ?? undefined);
+              if (Number(dose) >= 1) addCup(Number(dose));
               setDose("");
-              setDoseTime("");
+              setDoseTime(usualTime);
             }}
           >
             <input className="field px-3!" type="number" min={1} max={600} placeholder="mg" aria-label="Milligrams of caffeine" value={dose} onChange={(e) => setDose(e.target.value)} />
-            <input className="field px-2.5! text-[13px]" type="time" aria-label="Time you had it. Empty means now" value={doseTime} onChange={(e) => setDoseTime(e.target.value)} />
+            <input className="field px-2.5! text-[13px]" type="time" aria-label={past ? "Time you had it" : "Time you had it. Empty means now"} value={doseTime} onChange={(e) => setDoseTime(e.target.value)} />
             <Button type="submit" className="px-3.5!">
               Add
             </Button>
           </form>
         </Card>
 
+        {past ? (
+          <Card label="The morning after" className={`${span3} min-h-[350px]`}>
+            <div>
+              {readiness == null ? <span className="num text-[44px] text-mut">–</span> : <Count value={Math.round(readiness)} className="num text-[44px]" />} <span className="text-mut">readiness</span>
+              <p className="text-[13px] text-mut">{readiness == null ? "There was no score the next morning." : "Your score the next morning"}</p>
+            </div>
+            {logged && <div className="mt-auto flex flex-col gap-3 text-[13px]">
+              <Meter name="Planned time in bed" value={hm(inBed * 60)} share={inBed / 10} />
+              <Meter name="Caffeine at bedtime" value={left < 40 ? "Low" : left < 90 ? "Some" : "High"} share={left / 150} />
+            </div>}
+          </Card>
+        ) : (
         <Card label="Tomorrow" note="Estimate" className={`${span3} min-h-[350px]`}>
           <div>
             {readiness == null ? <span className="num text-[44px] text-mut">–</span> : <Count value={estimate} className="num text-[44px]" />} <span className="text-mut">readiness</span>
@@ -207,6 +229,7 @@ export function CheckinBoard({ bar, initial, nowHour, readiness, goals }: Props)
             <p className="text-xs text-mut">A rough guess from your time in bed, caffeine and energy. Not medical advice.</p>
           </div>
         </Card>
+        )}
       </CardGrid>
     </main>
   );

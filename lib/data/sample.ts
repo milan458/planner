@@ -7,11 +7,13 @@ import { writeSettings, defaults } from "@/lib/settings";
 import { trackDistances } from "@/lib/route";
 import type { WorkoutType } from "./types";
 
-export const SAMPLE_VERSION = "4";
+export const SAMPLE_VERSION = "5";
 export const SAMPLE_TODAY = "2026-12-30";
 export const SAMPLE_HOUR = 14 + 20 / 60;
 
 const START = "2026-06-01";
+/** Lighter history before that, so the 12-month views have something to show. */
+const EARLY = "2025-12-20";
 // Found by search so that today's readiness is 82, against a usual 77.
 const PAST_SLEEP_MEAN = 400;
 const LAST_WEEK_SCALE = 0.96;
@@ -112,7 +114,7 @@ export function seedSample(db: Db, { sleepMean = PAST_SLEEP_MEAN, lastWeek = LAS
       db.run(`DELETE FROM ${t}`);
     writeSettings(db, { ...defaults, mainSource: "garmin", goalName: "Half marathon", goalDate: "2027-03-21" });
     db.upsert("source", ["id"], {
-      id: "garmin", state: "connected", connected_at: `${START}T09:00:00-05:00`,
+      id: "garmin", state: "connected", connected_at: `${EARLY}T09:00:00-05:00`,
       last_success: `${SAMPLE_TODAY}T14:20:00-05:00`, newest_reading: `${SAMPLE_TODAY}T14:05:00-05:00`, key_expiry: "2027-05-14",
     });
 
@@ -155,6 +157,47 @@ export function seedSample(db: Db, { sleepMean = PAST_SLEEP_MEAN, lastWeek = LAS
         for (const [exercise, sets, reps, weight_kg] of weekday(date) === 0 ? lowerBody : upperBody)
           db.run("INSERT INTO strength_set (date, workout_id, exercise, sets, reps, weight_kg) VALUES (?,?,?,?,?,?)", date, id, exercise, sets, reps, weight_kg);
     });
+
+    // Its own noise, so the days from START on stay exactly as they were tuned.
+    const old = noise(41);
+    const early = dateRange(EARLY, addDays(START, -1));
+    early.forEach((date, i) => {
+      const grown = i / early.length;
+      if (i % 37 === 12) return; // a day without the watch
+      db.upsert("daily", ["date", "source"], {
+        date, source: "garmin", hrv: Math.round(56 + grown * 5 + old() * 6), resting_hr: Math.round(55 - grown * 3 + old() * 2),
+        breathing: Math.round((14.3 + old() * 0.5) * 10) / 10, oxygen: 97, steps: Math.round(6900 + grown * 600 + old() * 2400),
+      });
+      const asleep = Math.round(388 + grown * 12 + old() * 40);
+      const deep = Math.round(asleep * (0.18 + old() * 0.03));
+      const rem = Math.round(asleep * (0.21 + old() * 0.03));
+      const awake = Math.round(25 + old() * 9);
+      const start = 23.2 + old() * 0.7;
+      db.upsert("sleep", ["date", "source"], {
+        date, source: "garmin", start: stamp(start >= 24 ? date : addDays(date, -1), start % 24), end: stamp(date, start + (asleep + awake) / 60 - 24),
+        deep, rem, light: asleep - deep - rem, awake, asleep,
+      });
+      const t = week[weekday(date)];
+      if (!t || old() > 0.3 + grown * 0.6) return;
+      const scale = 0.72 + 0.13 * grown;
+      const km = t.km ? Math.round(t.km * scale * 10) / 10 : null;
+      db.upsert("workout", ["id"], {
+        id: `garmin:sample-${date}`, source: "garmin", date, start: stamp(date, t.at), type: t.type, name: t.name,
+        duration_s: Math.round(t.pace ? km! * t.pace * 1.05 : t.min * scale * 60), distance_m: km && km * 1000, ascent_m: km && Math.round(km * 9),
+        avg_hr: t.hr, max_hr: t.max, route_state: "none",
+      });
+    });
+
+    // Three weeks of check-ins, with two days forgotten.
+    for (let back = 21; back > 0; back--) {
+      if (back === 3 || back === 11) continue;
+      const good = back % 3 !== 0;
+      db.upsert("checkin", ["date"], {
+        date: addDays(SAMPLE_TODAY, -back), water_ml: (good ? 2400 : 1650) + (back % 4) * 100, protein_g: (good ? 138 : 104) + (back % 5) * 3,
+        supplements: JSON.stringify([true, true, good, true]), cups: JSON.stringify([{ t: 8, mg: 95 }, ...(back % 2 ? [{ t: 13.5, mg: 63 }] : []), ...(back % 5 === 0 ? [{ t: 16.5, mg: 95 }] : [])]),
+        bedtime: 22.75 + (back % 3) * 0.25, wake: 6.75, energy: good ? 4 : 3,
+      });
+    }
 
     // Planned sessions: the last month, today, and the rest of the plan.
     for (const date of dateRange(addDays(SAMPLE_TODAY, -30), addDays(SAMPLE_TODAY, 45))) {

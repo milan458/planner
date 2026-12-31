@@ -24,6 +24,11 @@ export const screens: { href: string; label: string; icon: ReactNode }[] = [
     ),
   },
   {
+    href: "/sleep",
+    label: "Sleep",
+    icon: <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z" />,
+  },
+  {
     href: "/training",
     label: "Training",
     icon: <path d="M2 8h12M4 5v6M12 5v6M1.5 6.5v3M14.5 6.5v3" />,
@@ -38,6 +43,11 @@ export const screens: { href: string; label: string; icon: ReactNode }[] = [
         <path d="M5.5 12H10a2 2 0 000-4H6a2 2 0 010-4h4.4" />
       </>
     ),
+  },
+  {
+    href: "/trends",
+    label: "Trends",
+    icon: <path d="M2 11.5l3.6-4 2.8 2.4L14 4M10.4 4H14v3.6" />,
   },
   {
     href: "/calendar",

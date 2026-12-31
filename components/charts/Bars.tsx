@@ -23,7 +23,7 @@ const tones = {
 export function Bars({ data, label, tone = "plain", from = 0, band, className = "" }: Props) {
   const top = Math.max(from + 1e-9, ...data.map((d) => d.value ?? 0), band?.high ?? 0);
   const height = (v: number) => `${Math.max(2, ((v - from) / (top - from)) * 100)}%`;
-  const gap = tone === "mint" ? "gap-[3px]" : "gap-1.5";
+  const gap = data.length > 40 ? "gap-0.5 max-phone:gap-px" : tone === "mint" || data.length > 20 ? "gap-[3px]" : "gap-1.5";
   const labels = data.some((d) => d.label);
 
   return (

@@ -1,4 +1,5 @@
 import type { Db } from "@/lib/db/open";
+import { addDays, dateRange } from "@/lib/date";
 import { clamp } from "@/lib/format";
 import type { Checkin, Cup } from "./types";
 
@@ -13,6 +14,16 @@ export function readCheckin(db: Db, date: string) {
   const row = db.get<Row>("SELECT * FROM checkin WHERE date = ?", date);
   return row ? fromRow(row) : null;
 }
+
+/** How far back a day can still be filled in. */
+export const CHECKIN_DAYS = 365;
+
+/** The days from `from` to `to`, newest first. Days never logged are null. */
+export function readCheckins(db: Db, from: string, to: string) {
+  const rows = new Map(db.all<Row & { date: string }>("SELECT * FROM checkin WHERE date BETWEEN ? AND ?", from, to).map((r) => [r.date, fromRow(r)]));
+  return dateRange(from, to).reverse().map((date) => ({ date, checkin: rows.get(date) ?? null }));
+}
+export const canLog = (date: string, today: string) => date <= today && date >= addDays(today, -CHECKIN_DAYS);
 
 /** An empty day. The bedtime and wake time carry over from the last day logged. */
 export function newCheckin(db: Db, date: string): Checkin {

@@ -84,7 +84,7 @@ test("three.js loads on Check-in and nowhere else", async ({ page }) => {
   expect(chunk).toBeTruthy();
   let asked = 0;
   page.on("request", (r) => void (asked += r.url().includes(chunk) ? 1 : 0));
-  for (const name of ["today", "training", "routes", "calendar", "sources"]) {
+  for (const name of ["today", "sleep", "training", "routes", "trends", "calendar", "sources"]) {
     await page.goto(`/${name}`);
     await page.waitForLoadState("networkidle");
   }
@@ -111,8 +111,48 @@ test("without WebGL the objects are drawn flat and the controls still work", asy
   await page.screenshot({ path: "screenshots/desktop-check-in-flat.png", fullPage: true });
 });
 
+test("a forgotten day can be filled in later, without touching today", async ({ page }) => {
+  await page.goto("/check-in");
+  const forgotten = card(page, "Days").getByRole("link", { name: /December 27/ });
+  await expect(forgotten).toContainText("Not logged");
+  await forgotten.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sunday, December 27. Nothing logged yet.");
+  await expect(card(page, "The morning after")).toContainText("Your score the next morning");
+  const done = saved(page);
+  await card(page, "Water").getByRole("button", { name: "+ 250 ml" }).click();
+  await done;
+  const cup = saved(page);
+  await card(page, "Caffeine").getByLabel("Time you had it").fill("16:00");
+  await card(page, "Caffeine").getByRole("button", { name: "Espresso" }).click();
+  await cup;
+  await expect(card(page, "Caffeine").getByRole("button", { name: "Remove 63 milligrams at 4:00 PM" })).toBeAttached();
+  await expect(forgotten).toContainText("0.3 L, 0 g");
+  await expect(forgotten).toContainText("63 mg caffeine");
+
+  // Leaving at once, before the save timer, must not lose the change.
+  await card(page, "Water").getByRole("button", { name: "+ 250 ml" }).click();
+  await card(page, "Days").getByRole("link", { name: /December 30/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Check in.");
+  await expect(card(page, "Water")).toContainText("1.4");
+  await expect(forgotten).toContainText("0.5 L");
+  await page.goBack();
+  await expect(card(page, "Water")).toContainText("0.5");
+
+  await card(page, "Days").getByRole("link", { name: "Earlier days" }).click();
+  await expect(card(page, "Days").getByRole("link", { name: /December 23/ })).toHaveAttribute("aria-current", "date");
+});
+
+test("a day in the future or a nonsense day falls back to today", async ({ page }) => {
+  for (const day of ["2027-01-05", "2026-02-31", "x"]) {
+    await page.goto(`/check-in?day=${day}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Check in.");
+  }
+});
+
 test("bad or foreign saves are refused", async ({ request, page }) => {
   expect((await request.put("/api/checkin", { data: { date: "2020-01-01", checkin: start } })).status()).toBe(400);
+  expect((await request.put("/api/checkin", { data: { date: "2026-12-31", checkin: start } })).status()).toBe(400);
+  expect((await request.put("/api/checkin", { data: { date: "2026-11-31", checkin: start } })).status()).toBe(400);
   expect((await request.put("/api/checkin", { data: { date: "2026-12-30", checkin: { waterMl: "lots" } } })).status()).toBe(400);
   expect((await request.put("/api/checkin", { headers: { "content-type": "text/plain" }, data: "{}" })).status()).toBe(415);
   expect((await request.get("/today", { headers: { host: "evil.example" } })).status()).toBe(404);

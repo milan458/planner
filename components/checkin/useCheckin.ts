@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Checkin } from "@/lib/data/types";
 
-/** Today's check-in, saved to the computer a moment after every change. */
+/** One day's check-in, saved to the computer a moment after every change. */
 export function useCheckin(date: string, initial: Checkin) {
   const [state, setState] = useState(initial);
   const [failed, setFailed] = useState(false);

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { tile } from "./tile";
 
-const screens = ["today", "check-in", "training", "routes", "calendar", "sources"];
+const screens = ["today", "check-in", "sleep", "training", "routes", "trends", "calendar", "sources"];
 
 for (const name of screens) {
   test(`${name}: clean console, nothing off this computer, no sideways scroll`, async ({ page }, info) => {

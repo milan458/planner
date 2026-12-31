@@ -34,6 +34,12 @@ Run one of these. Each one tells you what to do, and you always sign in on the b
 
 It loads your last 12 months, then shows the last 3 days so you can compare them with your watch app. Do compare them. If a number differs, trust the watch app and report the difference.
 
+## Look back
+
+- **Trends** shows HRV, resting heart rate, sleep, readiness, steps and training over 1, 3 or 12 months.
+- **Sleep** shows each night's stages, how much your bedtime moves, and how far you are from your goal this week. Pick any night.
+- **Check-in** has a row of days at the top. Pick one to see it, or to fill in a day you forgot, up to a year back.
+
 ## Let it run by itself
 
 ```bash

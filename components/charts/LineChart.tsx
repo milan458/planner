@@ -7,18 +7,18 @@ import { Plot, type Tip } from "./Plot";
 type Series = { name: string; color: string; values: (number | null)[]; fill?: boolean };
 type Props = {
   series: Series[]; tips: Tip[]; label: string; xLabels: { x: number; text: string }[];
-  min?: number; unit?: string; className?: string; onPoint?: (index: number | null) => void;
+  min?: number; unit?: string; /** Decimals on the scale. */ digits?: number; className?: string; onPoint?: (index: number | null) => void;
 };
 
 /** Evenly spaced readings as lines on one shared scale. Gaps in the data stay gaps. */
-export function LineChart({ series, tips, label, xLabels, min, unit = "", className = "", onPoint }: Props) {
+export function LineChart({ series, tips, label, xLabels, min, unit = "", digits = 0, className = "", onPoint }: Props) {
   const all = series.flatMap((s) => s.values).filter((v): v is number => v != null);
   const [dataLow, dataHigh] = all.length ? [Math.min(...all), Math.max(...all)] : [0, 1];
-  const span = Math.max(dataHigh - dataLow, 1);
+  const span = Math.max(dataHigh - dataLow, 10 ** -digits);
   const lo = min ?? dataLow - span * 0.15;
   const hi = dataHigh + span * 0.15;
   const y = (v: number) => 100 - ((v - lo) / (hi - lo)) * 100;
-  const marks = [0.15, 0.5, 0.85].map((f) => ({ top: f * 100, text: Math.round(hi - f * (hi - lo)) }));
+  const marks = [0.15, 0.5, 0.85].map((f) => ({ top: f * 100, text: (hi - f * (hi - lo)).toFixed(digits) }));
 
   const ref = useEntrance<HTMLDivElement>(() => {
     gsap.from("[data-line]", { strokeDasharray: "1 1", strokeDashoffset: 1, duration: 1.6, ease: "power2.out", delay: 0.5 });

@@ -5,13 +5,13 @@ import { gsap, useEntrance } from "@/components/motion";
 import { hm } from "@/lib/format";
 import { tickRing } from "./geometry";
 
-type Props = { total: string; span: string; deep: number | null; rem: number | null; light: number | null; awake: number | null };
+type Props = { total: string; span: string; deep: number | null; rem: number | null; light: number | null; awake: number | null; when?: string };
 
 const ticks = tickRing(48, 50, 54, 80);
 const GAP = 3.5;
 
-/** Last night as a ring split into deep, REM and light, with the same split as a list. */
-export function SleepDial({ total, span, deep, rem, light, awake }: Props) {
+/** A night as a ring split into deep, REM and light, with the same split as a list. */
+export function SleepDial({ total, span, deep, rem, light, awake, when = "Last night" }: Props) {
   const [on, setOn] = useState<string | null>(null);
   const stages = [
     { name: "Deep", minutes: deep, color: "var(--blue)" },
@@ -42,7 +42,7 @@ export function SleepDial({ total, span, deep, rem, light, awake }: Props) {
         <svg
           viewBox="0 0 160 160"
           role="img"
-          aria-label={`Last night: ${total} asleep, ${span}.${staged ? ` Deep ${hm(deep)}, REM ${hm(rem)}, light ${hm(light)}.` : ""}`}
+          aria-label={`${when}: ${total} asleep, ${span}.${staged ? ` Deep ${hm(deep)}, REM ${hm(rem)}, light ${hm(light)}.` : ""}`}
           className="size-full overflow-visible fill-none"
         >
           <circle cx="80" cy="80" r="66" stroke="rgba(255,255,255,.08)" strokeWidth="9" />
