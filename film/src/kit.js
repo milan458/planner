@@ -84,7 +84,7 @@ export function letters(word, height, depth, material) {
   g.userData.width = width * k; return g;
 }
 export function sun(radius = .5) {
-  const m = mesh(new THREE.SphereGeometry(radius, 64, 48), solid(C.cream, { roughness: .22, clearcoat: 1, clearcoatRoughness: .08 }));
+  const m = mesh(new THREE.SphereGeometry(radius, 64, 48), solid(C.cream, { roughness: .42, clearcoat: 1, clearcoatRoughness: .34 }));
   m.userData.r = radius;
   /** Puts the ball so it touches y, flattened by k, and rolled by an angle. */
   m.rest = (x, y, z, k = 0) => { m.scale.set(1 + k / 2, 1 - k, 1 + k / 2); m.position.set(x, y + radius * (1 - k), z); };

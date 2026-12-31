@@ -5,7 +5,7 @@ import { H, W, stage } from './stage.js';
 
 await Promise.all(['600 40px "Inter Tight"', '500 40px "Inter Tight"', '600 40px Inter'].map((f) => document.fonts.load(f)));
 await loadLetters();
-const names = ['today', 'sleep', 'trends', 'plan', 'training', 'routes', 'calendar', 'review', 'body', 'energy', 'session', 'readiness'];
+const names = ['today', 'trends', 'training', 'calendar', 'review', 'body', 'energy', 'session', 'readiness', 'run', 'night', 'week'];
 const pics = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await picture(n)])));
 const { light, frame } = stage(document.getElementById('c'));
 
@@ -98,18 +98,18 @@ function problem() {
 
 /* 2. Meet Dayline. The sun comes up behind a laptop and wakes it. */
 function meet() {
-  const scene = world('#3b6cff'), cam = lens(30), ball = sun(.7), mac = laptop(pics.today);
+  const scene = world('#3b6cff'), cam = lens(30), ball = sun(.55), mac = laptop(pics.today);
   light(scene, { key: [-6, 8, 7],  soft: 1.8, size: 10, at: [0, 1, 0] }); floor(scene, '#2f5cf0');
   const wall = mesh(new THREE.PlaneGeometry(120, 60), matte('#4f7bff'), 0, 20, -9); scene.add(wall);
   mac.position.z = .4; scene.add(mac, ball);
-  const cup = mug(C.cream); cup.position.set(-5.3, 0, .9); cup.rotation.y = 2.5; const bell = dumbbell('#0c1228'); bell.position.set(5.35, 0, 1.2); bell.rotation.y = -.45; scene.add(cup, bell);
+  const cup = mug(C.cream); cup.position.set(-5, 0, .9); cup.rotation.y = 2.5; const bell = dumbbell('#0c1228'); bell.position.set(4.85, 0, 1.9); bell.rotation.y = -.45; scene.add(cup, bell);
   return (t) => {
     const up = ease(t, 0, 1.2);
     const over = clamp((t - .75) / .45), top = 4.43; // up behind the lid, then over and down onto its edge
     if (t < 1.2) { ball.scale.setScalar(1); ball.position.set(mix(1.2, 2.2, up), mix(-1.2, 5.75, ease(t, 0, 1)) - over * over * .3, mix(-4.2, -2.59, over * over)); }
     else ball.rest(2.2, top + bounce(t - 1.2, .32, .16), -2.59, squash(t, 1.36, .12));
     mac.wake(ease(t, .8, 1.5));
-    const k = ease(t, 1.7, 4.6), to = lerp3([0, 2.55, -1], [0, 2.38, -1.9], k), focus = look(cam, lerp3([0, 2.7, 14.2], [0, 3.15, 8.3], k), to);
+    const k = ease(t, 1.7, 4.6), to = lerp3([0, 2.65, -1], [0, 2.72, -1.9], k), focus = look(cam, lerp3([0, 2.8, 15.2], [0, 3.3, 9.1], k), to);
     return { scene, camera: cam, focus, lens: .05 };
   };
 }
@@ -158,39 +158,44 @@ function answer() {
   };
 }
 
-/* 5. Proof. Every screen is there, then all of it goes into one Mac. */
+/* 5. Proof. Three real cards, close enough to read, with five more screens behind. Then all of it goes into one Mac. */
 function proof() {
   const scene = world(C.night), cam = lens(30), ball = sun(.42), mac = laptop(pics.today);
-  light(scene, { key: [-8, 7, 6], sky: .4, soft: 1.6, size: 12, at: [0, 2, 0], shine: .3 }); floor(scene, '#101a3a');
+  light(scene, { key: [-8, 7, 6], sky: .4, soft: 1.6, size: 13, at: [0, 4, 0], shine: .3 }); floor(scene, '#101a3a');
   const wall = mesh(new THREE.PlaneGeometry(120, 60), matte('#0b132c'), 0, 20, -9); scene.add(wall);
   mac.scale.setScalar(.7); mac.position.set(0, 0, 2.6); scene.add(mac, ball);
-  const list = [['sleep', 'Sleep'], ['routes', 'Runs'], ['trends', 'Trends'], ['calendar', 'Calendar'], ['training', 'Training'], ['plan', 'Plans'], ['review', 'Review'], ['body', 'Weight']];
-  const w = 3.86, h = w / 1.6, colors = [C.blue, C.cream, '#ffffff', C.mint];
-  const cards = list.map(([n, word], i) => {
-    const col = i % 4, row = Math.floor(i / 4), color = colors[(col + row * 2) % 4], turn = group(plate(w, h, .1, .18, solid('#1a2546'), lit(pics[n])));
-    const back = sheet(w, h, .18, new THREE.MeshPhysicalMaterial({ roughness: .5, map: drawn(1000, 625, (g) => { g.fillStyle = color; g.fillRect(0, 0, 1000, 625); write(g, word, 500, 366, 170, color === C.blue ? '#fff' : C.ink, { align: 'center' }); }) }));
-    back.rotation.y = Math.PI; back.position.z = -.14; back.castShadow = false; turn.add(back); scene.add(turn);
-    const a = (col - 1.5) * .2; return { turn, home: [(col - 1.5) * (w + .28), row ? 4.5 : 7.12, -3.6 + Math.abs(col - 1.5) * .62], a: -a, at: .35 + col * .16 + row * .12 };
+  const h = 3.2, y = 7.1, z = 1.5, gap = .26, front = [['run', 'Runs', 750 / 448, C.blue], ['night', 'Sleep', 368 / 360, C.cream], ['week', 'Plans', 750 / 640, '#ffffff']];
+  let left = -(front.reduce((sum, f) => sum + f[2] * h, 0) + gap * 2) / 2;
+  const cards = front.map(([n, word, ratio, color], i) => {
+    const w = h * ratio, turn = group(plate(w, h, .12, .17, solid('#1a2546'), lit(pics[n]))), px = Math.round(700 * ratio);
+    const back = sheet(w, h, .17, new THREE.MeshPhysicalMaterial({ roughness: .5, map: drawn(px, 700, (g) => { g.fillStyle = color; g.fillRect(0, 0, px, 700); write(g, word, px / 2, 420, 210, color === C.blue ? '#fff' : C.ink, { align: 'center' }); }) }));
+    back.rotation.y = Math.PI; back.position.z = -.17; back.castShadow = false; turn.add(back); scene.add(turn);
+    const x = left + w / 2; left += w + gap; return { turn, home: [x, y, z], at: .5 + i * .5, leave: i * .12 };
   });
+  ['trends', 'calendar', 'training', 'review', 'body'].forEach((n, i) => { const turn = plate(3.1, 3.1 / 1.6, .1, .15, solid('#1a2546'), lit(pics[n])); scene.add(turn); cards.push({ turn, home: [(i - 2) * 3.36, 10.75, -3], leave: .1 + i * .06 }); });
+  const top = y + h / 2 + .03, lid = 3.1, gone = 2.7, stops = [[-10.5, 0], ...cards.slice(0, 3).map((c) => [c.home[0], c.at])];
   return (t) => {
-    const gone = 2.75;
-    cards.forEach((c, i) => {
-      const flip = ease(t, c.at, c.at + .8), k = clamp((t - gone - (i % 4) * .13 - Math.floor(i / 4) * .06) / .55), in_ = k * k * (3 - 2 * k);
-      c.turn.rotation.y = mix(Math.PI, 0, flip) + c.a; c.turn.position.set(mix(c.home[0], 0, in_), mix(c.home[1], 1.7, in_) + Math.sin(Math.PI * in_) * .8, mix(c.home[2], 1.3, in_)); c.turn.scale.setScalar(mix(1, .06, in_)); c.turn.visible = in_ < 1;
-    });
-    mac.wake(ease(t, gone + .1, gone + .9));
-    const u = clamp((t - .1) / 1.3), x = mix(-9, 9.6, u); ball.rest(x, 8.42 + Math.abs(Math.sin(u * Math.PI * 4)) * .55, -2.9); ball.visible = u < 1 || t > gone + 1.1;
-    if (t > gone + 1.1) ball.rest(-1.6, 3.05 + bounce(t - gone - 1.1, 4.5, .36), .53, squash(t, gone + 1.46));
-    const k = ease(t, gone - .2, gone + 1.7), focus = look(cam, lerp3([-1, 4.6, 19], [.0, 2.9, 14.6], k), lerp3([0, 4.05, -2], [0, 1.75, .8], k));
-    return { scene, camera: cam, focus, lens: .06 };
+    for (const { turn, home, at, leave } of cards) {
+      const k = ease(t, gone + leave, gone + leave + .9);
+      turn.rotation.y = at === undefined ? 0 : mix(Math.PI, 0, ease(t, at, at + .8));
+      turn.position.set(mix(home[0], 0, k), mix(home[1], 1.7, k), mix(home[2], 1.35, k)); turn.scale.setScalar(mix(1, .05, k)); turn.visible = k < .995;
+    }
+    mac.wake(ease(t, gone + .2, gone + 1));
+    // The ball lands on each card and turns it over, then jumps down onto the Mac.
+    const last = stops[3], fall = clamp((t - gone) / .9);
+    if (t < last[1]) { const i = t < stops[1][1] ? 0 : t < stops[2][1] ? 1 : 2, [a, b] = [stops[i], stops[i + 1]], f = clamp((t - a[1]) / (b[1] - a[1])); ball.rest(mix(a[0], b[0], f), top + 3.4 * f * (1 - f), z, i ? squash(t, a[1], .16) : 0); }
+    else if (t < gone) ball.rest(last[0], top, z, squash(t, last[1], .16));
+    else ball.rest(mix(last[0], 1.45, fall), mix(top, lid, fall * fall) + 3 * fall * (1 - fall), mix(z, .51, fall), squash(t, gone + .9));
+    const k = ease(t, gone, gone + 1.7), focus = look(cam, lerp3([0, 8.05, 16.4], [0, 2.9, 14.2], k), lerp3([0, 8.05, 1.5], [0, 1.75, .8], k));
+    return { scene, camera: cam, focus, lens: .07 };
   };
 }
 
 /* 6. The ask. Night, one drop, and the name. */
 function ask() {
   const scene = world(C.night), cam = lens(28), word = letters('Dayline', 2.6, .42, solid('#f3f5fa', { roughness: .3 })), r = .8, ball = sun(r);
-  light(scene, { key: [-6, 7, 7], sky: .36, soft: 1.5, size: 9, at: [0, 1, 0], shine: .3 }); floor(scene, '#0a1022', -.8);
-  const gap = .5, full = r * 2 + gap + word.userData.width; word.position.set(-full / 2 + r * 2 + gap, 0, 0); const ledge = shelf([word], -full / 2 - .5, full / 2 + .5, 1.3, .95, .8, solid('#13235c', { roughness: .6 })); scene.add(word, ball, ledge);
+  light(scene, { key: [-6, 7, 7], sky: .36, soft: 1.5, size: 9, at: [0, 1, 0], shine: .3 }); scene.add(mesh(new THREE.PlaneGeometry(80, 60), matte('#0b1330'), 0, 0, -1));
+  const gap = .5, full = r * 2 + gap + word.userData.width; word.position.set(-full / 2 + r * 2 + gap, 0, 0); const ledge = shelf([word], -full / 2 - .5, full / 2 + .5, 1, .5, .2, solid('#22387f', { roughness: .6 })); scene.add(word, ball, ledge);
   return (t) => {
     const hit = .95, x = -full / 2 + r; ball.rest(x, bounce(t - .5, 6.5, hit - .5, .2), 0, squash(t, hit));
     word.children.forEach((m, i) => { const k = ease(t, hit + .02 + i * .05, hit + .75 + i * .05); m.position.set(mix(-word.position.x + x, m.userData.x, k), mix(0, 0, k) + 1.2 * Math.sin(Math.PI * k) * (1 - k), 0); m.visible = k > 0; });
