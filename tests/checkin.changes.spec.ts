@@ -84,7 +84,7 @@ test("three.js loads on Check-in and nowhere else", async ({ page }) => {
   expect(chunk).toBeTruthy();
   let asked = 0;
   page.on("request", (r) => void (asked += r.url().includes(chunk) ? 1 : 0));
-  for (const name of ["today", "sleep", "training", "routes", "trends", "calendar", "sources"]) {
+  for (const name of ["today", "sleep", "training", "routes", "trends", "review", "calendar", "sources"]) {
     await page.goto(`/${name}`);
     await page.waitForLoadState("networkidle");
   }

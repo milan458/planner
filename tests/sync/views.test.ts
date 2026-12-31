@@ -7,6 +7,7 @@ import { loadDataset } from "../../lib/data/dataset";
 import { addDays, dateRange } from "../../lib/date";
 import { Db } from "../../lib/db/open";
 import { defaults } from "../../lib/settings";
+import { defaultWeek, reviewView } from "../../lib/views/review";
 import { sleepView } from "../../lib/views/sleep";
 import { trendsView } from "../../lib/views/trends";
 
@@ -80,4 +81,42 @@ test("sleep: with nothing recorded it says so", () => {
   assert.equal(v.headline.verdict, "No sleep recorded yet.");
   assert.equal(v.night, null);
   assert.equal(v.rhythm, null);
+});
+
+const review = (data: ReturnType<typeof make>, monday: string, checkins: Parameters<typeof reviewView>[0]["checkins"] = []) =>
+  reviewView({ data, settings: defaults, today: TODAY, monday, plan: [], checkins });
+
+test("review: the week to open with", () => {
+  assert.equal(defaultWeek("2026-12-30"), "2026-12-21"); // a Wednesday: the finished week
+  assert.equal(defaultWeek("2026-12-27"), "2026-12-21"); // a Sunday: the week ending today
+  assert.equal(defaultWeek("2026-12-28"), "2026-12-21"); // a Monday
+});
+
+test("review: compares with the four weeks before, and suggests one thing", () => {
+  // The week of December 21 is 3 to 9 days back.
+  const v = review(make(60, (back) => ({ hrv: back <= 9 ? 66 : 60, night: { asleep: back <= 9 ? 420 : 470 } })), "2026-12-21");
+  const row = (key: string) => v.body.find((b) => b.key === key)!;
+  assert.deepEqual([row("hrv").now, row("hrv").usual, row("hrv").change], ["66 ms", "60", "+6"]);
+  assert.deepEqual([row("sleep").now, row("sleep").change], ["7h 00m", "−50m"]);
+  assert.equal(v.headline.verdict, "A week short on sleep.");
+  assert.equal(v.focus!.title, "Get to bed earlier");
+  assert.equal(row("steps").now, null, "nothing recorded is not zero");
+});
+
+test("review: the change always agrees with the two figures beside it", () => {
+  // 62.4 and 62.6 are shown as 62 and 63.
+  const hrv = review(make(60, (back) => ({ hrv: back <= 9 ? 62.4 : 62.6 })), "2026-12-21").body.find((b) => b.key === "hrv")!;
+  assert.deepEqual([hrv.now, hrv.usual, hrv.change], ["62 ms", "63", "−1"]);
+});
+
+test("review: check-in averages use logged days only", () => {
+  const checkin = { waterMl: 2400, proteinG: 100, supplements: [], cups: [{ t: 8, mg: 100 }], bedtime: 23, wake: 7, energy: null };
+  const v = review(make(60, () => ({ hrv: 60 })), "2026-12-21", [{ date: "2026-12-21", checkin }, { date: "2026-12-22", checkin: null }]);
+  assert.deepEqual(v.habits!.rows.map((r) => [r.value, r.met]), [["2.4 L", 1], ["100 g", 0], ["0.0 of 4", 0], ["100 mg", null]]);
+});
+
+test("review: two readings are too few to describe a week", () => {
+  const v = review(make(8, (back) => (back > 6 ? { hrv: 60, night: { asleep: 400 } } : null)), "2026-12-21");
+  assert.ok(v.body.every((b) => b.now == null));
+  assert.equal(v.notes.length, 0);
 });

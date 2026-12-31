@@ -50,6 +50,11 @@ export const screens: { href: string; label: string; icon: ReactNode }[] = [
     icon: <path d="M2 11.5l3.6-4 2.8 2.4L14 4M10.4 4H14v3.6" />,
   },
   {
+    href: "/review",
+    label: "Review",
+    icon: <path d="M3 4.2l1 1 1.8-2M3 8.7l1 1 1.8-2M3 13l1 .8 1.8-2M8.5 4.5H14M8.5 9H14M8.5 13H14" />,
+  },
+  {
     href: "/calendar",
     label: "Calendar",
     icon: (

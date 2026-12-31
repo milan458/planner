@@ -38,6 +38,7 @@ It loads your last 12 months, then shows the last 3 days so you can compare them
 
 - **Trends** shows HRV, resting heart rate, sleep, readiness, steps and training over 1, 3 or 12 months.
 - **Sleep** shows each night's stages, how much your bedtime moves, and how far you are from your goal this week. Pick any night.
+- **Review** sums up a week: what stood out, planned against done, and one thing to try. It opens on the last finished week, or on Sunday, the one ending that day.
 - **Check-in** has a row of days at the top. Pick one to see it, or to fill in a day you forgot, up to a year back.
 
 ## Let it run by itself

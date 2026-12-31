@@ -29,3 +29,19 @@ test("sleep: a night can be picked, and older nights reached", async ({ page }) 
   await page.goto("/sleep?night=2026-02-31");
   await expect(card(page, "Wednesday, December 30")).toBeVisible();
 });
+
+test("review: opens on the last finished week, and other weeks can be reached", async ({ page }) => {
+  await page.goto("/review");
+  await expect(page.getByText("Dec 21 to Dec 27")).toBeVisible();
+  await expect(card(page, "Check-ins")).toContainText("6 of 7 days logged");
+  await page.getByRole("link", { name: "Week after" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("This week so far.");
+  await expect(card(page, "Planned sessions")).toContainText("To do");
+  await page.goto("/review?week=2026-11-18");
+  await expect(page.getByText("Nov 16 to Nov 22")).toBeVisible();
+  await expect(card(page, "One thing to try")).toHaveCount(0);
+  await page.getByRole("link", { name: "Latest" }).click();
+  await expect(page.getByText("Dec 21 to Dec 27")).toBeVisible();
+  await page.goto("/review?week=2027-03-01");
+  await expect(page.getByText("Dec 21 to Dec 27")).toBeVisible();
+});

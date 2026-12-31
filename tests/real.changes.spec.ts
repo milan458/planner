@@ -32,7 +32,7 @@ async function look(page: Page, label: string) {
   await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: tile }));
   for (const [size, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    for (const name of ["today", "check-in", "sleep", "training", "routes", "trends", "calendar", "sources"]) {
+    for (const name of ["today", "check-in", "sleep", "training", "routes", "trends", "review", "calendar", "sources"]) {
       const problems: string[] = [];
       const note = (m: { type(): string; text(): string }) => m.type() === "error" && problems.push(m.text());
       page.on("console", note);
@@ -73,6 +73,9 @@ test("nothing connected: no guess and no zero", async ({ page }) => {
   for (const name of ["HRV", "Resting HR", "Sleep", "Readiness", "Steps", "Training"]) await expect(card(page, name).locator(".num")).toHaveText("–");
   await page.goto(url("/sleep"));
   await expect(page.getByRole("heading", { level: 1 })).toContainText("No sleep recorded yet.");
+  await page.goto(url("/review"));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Nothing recorded.");
+  await expect(card(page, "One thing to try")).toContainText("needs a few days of data");
 });
 
 test("connected: every screen shows the stored readings", async ({ page }) => {
