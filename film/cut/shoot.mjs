@@ -14,7 +14,10 @@ const take = (p, t, kind) => p.evaluate(([t, kind]) => { window.draw(t); return 
 if (film) {
   const count = Math.round((await pages[0].evaluate(() => window.length31)) * 30), done = new Map(); let next = 0, write = 0;
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-r', '30', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-  await Promise.all(pages.map(async (p) => { for (let i; (i = next++) < count;) { done.set(i, await take(p, i / 30, ['image/jpeg', 0.96])); while (done.has(write)) { if (!ff.stdin.write(done.get(write))) await new Promise((ok) => ff.stdin.once('drain', ok)); done.delete(write++); } } }));
+  // Four pages draw; only this one loop writes, so frames always go in once and in order.
+  const drawing = Promise.all(pages.map(async (p) => { for (let i; (i = next++) < count;) { while (i > write + 24) await new Promise((ok) => setTimeout(ok, 20)); done.set(i, await take(p, i / 30, ['image/jpeg', 0.96])); } }));
+  while (write < count) { if (!done.has(write)) { await Promise.race([drawing.then(() => new Promise((ok) => setTimeout(ok, 5))), new Promise((ok) => setTimeout(ok, 5))]); continue; } if (!ff.stdin.write(done.get(write))) await new Promise((ok) => ff.stdin.once('drain', ok)); done.delete(write++); }
+  await drawing;
   ff.stdin.end(); await new Promise((ok) => ff.on('close', ok)); console.log(`${count} frames`);
 } else { mkdirSync(out, { recursive: true }); const queue = times.map(Number); await Promise.all(pages.map(async (p) => { for (let t; (t = queue.shift()) !== undefined;) writeFileSync(`${out}/${t.toFixed(2).padStart(5, '0')}.png`, await take(p, t, ['image/png'])); })); }
 await browser.close(); server.close();
