@@ -1,6 +1,7 @@
 // The film: six scenes, each a function of its own time in seconds. window.draw(t, samples) paints the frame at time t.
 import * as THREE from 'three';
 import { C, block, bounce, clamp, drawn, ease, group, letters, lit, loadLetters, matte, mesh, mix, picture, plate, sheet, shelf, solid, squash, sun, widthOf, write } from './kit.js';
+import { curtain, felt, land, plant, plaster, shade, sky, track, trees, wallWithWindow, water, wood } from './places.js';
 import { H, W, stage } from './stage.js';
 
 await Promise.all(['600 40px "Inter Tight"', '500 40px "Inter Tight"', '600 40px Inter'].map((f) => document.fonts.load(f)));
@@ -12,6 +13,9 @@ const { light, frame } = stage(document.getElementById('c'));
 const world = (back) => { const s = new THREE.Scene(); s.userData.back = back; return s; };
 const lens = (fov) => new THREE.PerspectiveCamera(fov, W / H, .1, 200);
 const floor = (scene, color, y = 0) => { const f = mesh(new THREE.PlaneGeometry(120, 120), matte(color), 0, y, 0); f.rotation.x = -Math.PI / 2; f.castShadow = false; scene.add(f); return f; };
+/** A wooden top, its front edge at z = near. */
+const tabletop = (scene, map, w, near, far, y = 0) => { const t = block(w, .5, near - far, .1, matte('#ffffff', { map }), 0, y - .25, (near + far) / 2); t.castShadow = false; scene.add(t); return t; };
+const haze = (scene, color, from, to) => { scene.fog = new THREE.Fog(color, from, to); };
 const look = (cam, from, to) => { cam.position.set(...from); cam.lookAt(...to); return cam.position.distanceTo(new THREE.Vector3(...to)); };
 const lerp3 = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
 
@@ -48,10 +52,14 @@ function note(small, big, color, ink, size = 1) {
 
 /* 1. The problem. A desk at sunrise. The ball rolls onto the watch, and everything has something to say. */
 function problem() {
-  const scene = world('#c3d3ff'), cam = lens(30), ball = sun(.42);
-  light(scene, { key: [-7, 9, -3],  soft: 1.3, size: 10 }); floor(scene, '#8fabff');
-  // The window the light comes through. It only shows in the shadows.
-  for (const [x, z, w, d] of [[-9.5, -4.4, .35, 14], [-9.5, -4.4, 14, .35]]) { const b = mesh(new THREE.BoxGeometry(w, .1, d), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), x, 12.2, z); b.receiveShadow = false; scene.add(b); }
+  const scene = world('#d8a873'), cam = lens(30), ball = sun(.42);
+  const key = [-6, 9, -5], leaf = plant({ bare: true, n: 11, height: 4.6, leaf: '#3d7a5c', seed: 4 });
+  light(scene, { key, power: 1.35, tint: '#ffe6c0', sky: .56, skyTint: '#e2e9ff', soft: .75, size: 11 });
+  // An oak desk by a window at dawn, with a felt mat, and a branch outside that moves in the wind.
+  tabletop(scene, wood('#ecc08c', '#a8713f', { boards: 6 }), 25, 9, -9);
+  scene.add(block(11.6, .05, 6.7, .02, matte('#ffffff', { map: null, color: '#2f55c8' }), .6, 0, .55)); const mat = sheet(11.5, 6.6, .25, matte('#ffffff', { map: felt('#3a63dc') })); mat.rotation.x = -Math.PI / 2; mat.position.set(.6, .028, .55); mat.castShadow = false; scene.add(mat);
+  leaf.position.set(-8.6, 1.4, -4.2); leaf.rotation.set(.9, .3, -.5); scene.add(leaf);
+  const wind = shade(scene, key, { window: [15, 13, 3, 2], branches: 3, at: [0, 0, 0] });
   const strap = solid('#0c1228', { roughness: .7, clearcoat: .1 }), glass = drawn(700, 700, (g, w) => {
     g.fillStyle = '#05070f'; g.fillRect(0, 0, w, w); g.lineWidth = 34; g.lineCap = 'round';
     g.strokeStyle = '#1b2747'; g.beginPath(); g.arc(350, 350, 262, 0, 7); g.stroke(); g.strokeStyle = C.blue; g.beginPath(); g.arc(350, 350, 262, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 444 / 480); g.stroke();
@@ -83,8 +91,9 @@ function problem() {
     [note('Your calendar', 'Dentist, 10 AM', '#0c1228', '#ffffff'), 2.45, 1.02, -.06, [2, .4], 2.75],
     [note('You', 'How hard should I go?', C.cream, '#241c05', 1.3), .25, -.05, .025, [0, -.4], 3.8],
   ];
-  for (const [c] of cards) air.add(c);
+  for (const [c] of cards) { air.add(c); c.traverse((m) => { m.receiveShadow = false; }); }
   return (t) => {
+    wind(t); leaf.sway(t);
     const roll = ease(t, -.2, 1), x = mix(-7.6, -.5, roll), z = mix(-3.4, .75, roll), hop = t < .62 ? 0 : 1.05 * Math.sin(Math.PI * clamp((t - .62) / .38));
     ball.rest(x, t < 1 ? Math.max(hop, t > .8 ? .58 : 0) : .58, z, squash(t, 1)); ball.rotation.z = -x;
     // Then it hops off, so the watch can be read, and waits on the desk.
@@ -99,11 +108,21 @@ function problem() {
 /* 2. Meet Dayline. The sun comes up behind a laptop and wakes it. */
 function meet() {
   const scene = world('#3b6cff'), cam = lens(30), ball = sun(.55), mac = laptop(pics.today);
-  light(scene, { key: [-6, 8, 7],  soft: 1.8, size: 10, at: [0, 1, 0] }); floor(scene, '#2f5cf0');
-  const wall = mesh(new THREE.PlaneGeometry(120, 60), matte('#4f7bff'), 0, 20, -9); scene.add(wall);
+  const key = [-8, 6.5, 3.5], green = plant({ n: 17, height: 2.7, seed: 2 }), books = group();
+  light(scene, { key, power: 1.08, tint: '#ffe9c9', sky: .46, soft: 1, size: 11, at: [0, 1, 0] });
+  // A table under a window. Outside, the first sun on the hills.
+  tabletop(scene, wood('#c99663', '#7b4e2d', { boards: 5 }), 30, 6, -5);
+  scene.add(wallWithWindow({ z: -7.5, map: plaster('#8fa9ee', .13), frame: '#f4efe2', x: .6, y: 5.1, w: 13.4, h: 7.6, cols: 3, rows: 2 }));
+  scene.add(curtain(3.4, 13, '#f3e6c6', -7.6, 5, -6.5), curtain(3.4, 13, '#f3e6c6', 8.9, 5, -6.5));
+  scene.add(sky([[0, '#ffd9a0'], [.42, '#ffd9a0'], [.55, '#ffc9a6'], [.72, '#b9c6f5'], [1, '#7f9ff0']], { clouds: .75, cloud: '#fff1dc', seed: 3, y: 17, h: 60 }));
+  const far = land({ color: '#5f86a8', color2: '#7f9fc0', flat: -12, rise: 17, near: -10, seed: 4, y: -4 }); scene.add(far, trees(far, 170, { color: '#3f6f78', from: -18, to: -33, seed: 8, size: 1 })); haze(scene, '#ffd6ad', 26, 92);
+  for (const [w, h, d, c, y, a] of [[2.3, .34, 1.6, C.cobalt, .17, .1], [2.1, .28, 1.5, C.cream, .48, -.12], [1.9, .3, 1.4, '#f6f4ee', .77, .05]]) { const b = block(w, h, d, .05, solid(c, { roughness: .7, clearcoat: .1 }), 0, y, 0); b.rotation.y = a; books.add(b); }
+  books.position.set(-5.9, 0, -2.6); green.position.set(6.3, 0, -2.9); scene.add(books, green);
+  const wind = shade(scene, key, { window: [0, 10, 2, 2], branches: 4, at: [1, 2, -3], far: 12 });
   mac.position.z = .4; scene.add(mac, ball);
   const cup = mug(C.cream); cup.position.set(-5, 0, .9); cup.rotation.y = 2.5; const bell = dumbbell('#0c1228'); bell.position.set(4.85, 0, 1.9); bell.rotation.y = -.45; scene.add(cup, bell);
   return (t) => {
+    wind(t); green.sway(t);
     const up = ease(t, 0, 1.2);
     const over = clamp((t - .75) / .45), top = 4.43; // up behind the lid, then over and down onto its edge
     if (t < 1.2) { ball.scale.setScalar(1); ball.position.set(mix(1.2, 2.2, up), mix(-1.2, 5.75, ease(t, 0, 1)) - over * over * .3, mix(-4.2, -2.59, over * over)); }
@@ -116,9 +135,12 @@ function meet() {
 
 /* 3. How. Last night becomes today, one hour at a time. The columns are the app's own Energy numbers for the sample day. */
 function how() {
-  const V = [38, 50, 61, 70, 73, 69, 66, 75, 84, 81, 72, 63, 56, 49, 41, 34, 28], scene = world('#f4e3b5'), cam = lens(30), ball = sun(.4);
-  light(scene, { key: [-7, 9, 6],  soft: 1.7, size: 11, at: [0, 1, 0] }); floor(scene, '#ecd59a');
-  const wall = mesh(new THREE.PlaneGeometry(120, 60), matte('#fbeac0'), 0, 20, -7); scene.add(wall);
+  const V = [38, 50, 61, 70, 73, 69, 66, 75, 84, 81, 72, 63, 56, 49, 41, 34, 28], scene = world('#dbe9ff'), cam = lens(30), ball = sun(.4);
+  light(scene, { key: [-7, 10, 6], power: 1.05, tint: '#fff3da', sky: .5, soft: 1, size: 12, at: [0, 1, 0] });
+  // Noon, out where the running happens: cream hills, a few trees, and a big sky.
+  scene.add(sky([[0, '#eaf2ff'], [.14, '#e3eeff'], [.32, '#94bbff'], [.55, '#4a82f0'], [1, '#3a6fe0']], { clouds: 1, seed: 11 }));
+  const hills = land({ color: '#f0d79b', color2: '#d9b878', flat: -5, rise: 4.6, seed: 7, furrows: 60 }); haze(scene, '#dfeaff', 30, 105);
+  scene.add(hills, trees(hills, 34, { color: '#4f9a7d', kind: 'round', from: -9, to: -26, spread: 26, clear: 8.5, seed: 5, size: 1 }), trees(hills, 190, { color: '#3f8a78', from: -28, to: -62, spread: 55, seed: 9, size: .85 }));
   const X = (i) => (i - 8) * .78, top = (i) => V[i] / 100 * 4.1, tall = 4.4;
   const columns = V.map((v, i) => { const c = block(.62, tall, 1.15, .16, solid(i > 8 ? '#b9ccff' : i === 8 ? C.cobalt : C.blue), X(i), 0, 0); scene.add(c); return c; });
   const tag = (text, x, z, size) => { const w = widthOf(text, 100) + 20, s = sheet(w / 150 * size, 140 / 150 * size, .01, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: drawn(w, 140, (g) => write(g, text, w / 2, 106, 100, '#4a3a0c', { align: 'center' })) })); s.rotation.x = -Math.PI / 2; s.position.set(x, .012, z); s.castShadow = false; scene.add(s); };
@@ -140,11 +162,15 @@ function how() {
 /* 4. The answer. The app's own words for the sample day, with the ball as the full stop. */
 function answer() {
   const scene = world(C.cobalt), cam = lens(30), ball = sun(.3);
-  light(scene, { key: [-6, 9, 8],  soft: 1.7, size: 11, at: [0, 2, 0] }); floor(scene, '#0b37e0');
-    const wall = mesh(new THREE.PlaneGeometry(120, 60), matte('#1141f5'), 0, 20, -8); scene.add(wall);
-  const white = solid('#ffffff', { roughness: .35 }), a = letters('Good', 2.75, .55, white), b = letters('to go', 2.75, .55, white), gap = .68, full = a.userData.width + gap + b.userData.width + .75;
+  light(scene, { key: [-8, 6, 7], power: 1.12, tint: '#ffdcae', sky: .46, skyTint: '#dfe2ff', soft: 1, size: 12, at: [0, 2, 0] });
+  // Late afternoon at the track. The words stand on the start gantry.
+  scene.add(sky([[0, '#ffc98a'], [.13, '#ffc98a'], [.22, '#ffab88'], [.33, '#b78fd6'], [.5, '#4f6bea'], [1, '#2f52dc']], { clouds: .7, cloud: '#ffe2c4', seed: 21 }));
+  const field = land({ color: '#7fae7c', color2: '#5f9070', flat: -31, near: -20, rise: 6, seed: 12, y: .02 }); haze(scene, '#ffc79a', 34, 105);
+  scene.add(field, trees(field, 210, { color: '#3b6f68', from: -33, to: -56, spread: 48, seed: 14, size: 1.05 }), track('#2b57ea', { far: -21 }));
+  const white = solid('#ffffff', { roughness: .4 }), a = letters('Good', 2.75, .55, white), b = letters('to go', 2.75, .55, white), gap = .68, full = a.userData.width + gap + b.userData.width + .75;
   const base = 3.75; a.position.set(-full / 2, base, -1.7); b.position.set(-full / 2 + a.userData.width + gap, base, -1.7); scene.add(a, b);
   const ledge = shelf([a, b], -full / 2 - .3, full / 2 + .3, .7, .45, .24, solid('#2a5cff')); ledge.position.set(0, base, -1.7); scene.add(ledge);
+  for (const s of [-1, 1]) { const x = s * (full / 2 + .02); scene.add(block(.42, base + .1, .5, .06, solid('#f4f6ff'), x, base / 2 - .15, -1.85), block(1, .16, 1.3, .05, solid('#0c1228'), x, .08, -1.85)); }
   const all = [...a.children, ...b.children];
   const cards = [['readiness', 273 / 377, -3.05], ['session', 368 / 283, .3], ['energy', 559 / 377, 4.75]].slice(0, 2).map(([n, r]) => { const h = 2.45, c = plate(h * r, h, .12, .15, solid('#0c1228'), lit(pics[n])); scene.add(c); c.userData.w = h * r; return c; });
   const span = cards[0].userData.w + .4 + cards[1].userData.w; let left = -span / 2; for (const c of cards) { c.userData.x = left + c.userData.w / 2; left += c.userData.w + .4; }
@@ -161,8 +187,15 @@ function answer() {
 /* 5. Proof. Three real cards, close enough to read, with five more screens behind. Then all of it goes into one Mac. */
 function proof() {
   const scene = world(C.night), cam = lens(30), ball = sun(.42), mac = laptop(pics.today);
-  light(scene, { key: [-8, 7, 6], sky: .4, soft: 1.6, size: 13, at: [0, 4, 0], shine: .3 }); floor(scene, '#101a3a');
-  const wall = mesh(new THREE.PlaneGeometry(120, 60), matte('#0b132c'), 0, 20, -9); scene.add(wall);
+  light(scene, { key: [-7, 8, 8], power: .8, tint: '#ffd3a0', sky: .34, skyTint: '#8fa5ff', soft: 1.2, size: 14, at: [0, 5, 0], shine: .3 });
+  // Evening at home: a long shelf on a painted wall, and a desk under it by the window.
+  tabletop(scene, wood('#a8754a', '#573420', { boards: 5 }), 34, 6.5, -3.4);
+  scene.add(wallWithWindow({ z: -3.4, map: plaster('#2c449c', .2), frame: '#e9dfc8', y: 2.9, w: 15, h: 3.9, cols: 5, rows: 1, tall: 60 }));
+  scene.add(sky([[0, '#ffa56b'], [.13, '#ffa56b'], [.2, '#e07f95'], [.3, '#5a55b8'], [1, '#141d55']], { clouds: .35, cloud: '#ffb58a', seed: 31, stars: 120 }));
+  const dusk = land({ color: '#26346f', color2: '#33438a', flat: -12, rise: 7, near: -8, seed: 17, y: -3 }); scene.add(dusk, trees(dusk, 150, { color: '#1c2a5e', from: -18, to: -46, seed: 6, size: .9 })); haze(scene, '#a5648f', 30, 120);
+  const board = block(24, .3, 4.9, .07, matte('#ffffff', { map: wood('#b98455', '#633d24', { boards: 3 }) }), 0, 5.33, -.4), fern = plant({ n: 15, height: 2, seed: 7, pot: C.cream }), pots = [plant({ n: 13, height: 1.7, seed: 9, pot: '#f6f4ee' })];
+  fern.position.set(8.1, 5.48, -1.6); fern.scale.setScalar(.8); pots[0].position.set(-6.6, 0, .4); scene.add(board, fern, pots[0]);
+  const pile = group(); [[2, .3, C.cobalt], [1.8, .26, C.cream], [1.9, .32, '#f6f4ee']].reduce((py, [w, q, c], i) => { const b = block(w, q, 1.4, .05, solid(c, { roughness: .7, clearcoat: .1 }), 0, py + q / 2, 0); b.rotation.y = (i - 1) * .12; pile.add(b); return py + q; }, 0); pile.position.set(5.9, 0, .6); scene.add(pile);
   mac.scale.setScalar(.7); mac.position.set(0, 0, 2.6); scene.add(mac, ball);
   const h = 3.2, y = 7.1, z = 1.5, gap = .26, front = [['run', 'Runs', 750 / 448, C.blue], ['night', 'Sleep', 368 / 360, C.cream], ['week', 'Plans', 750 / 640, '#ffffff']];
   let left = -(front.reduce((sum, f) => sum + f[2] * h, 0) + gap * 2) / 2;
@@ -182,6 +215,7 @@ function proof() {
     }
     mac.wake(ease(t, gone + .2, gone + 1));
     // The ball lands on each card and turns it over, then jumps down onto the Mac.
+    fern.sway(t); pots[0].sway(t);
     const last = stops[3], fall = clamp((t - gone) / .9);
     if (t < last[1]) { const i = t < stops[1][1] ? 0 : t < stops[2][1] ? 1 : 2, [a, b] = [stops[i], stops[i + 1]], f = clamp((t - a[1]) / (b[1] - a[1])); ball.rest(mix(a[0], b[0], f), top + 3.4 * f * (1 - f), z, i ? squash(t, a[1], .16) : 0); }
     else if (t < gone) ball.rest(last[0], top, z, squash(t, last[1], .16));
@@ -194,12 +228,17 @@ function proof() {
 /* 6. The ask. Night, one drop, and the name. */
 function ask() {
   const scene = world(C.night), cam = lens(28), word = letters('Dayline', 2.6, .42, solid('#f3f5fa', { roughness: .3 })), r = .8, ball = sun(r);
-  light(scene, { key: [-6, 7, 7], sky: .36, soft: 1.5, size: 9, at: [0, 1, 0], shine: .3 }); scene.add(mesh(new THREE.PlaneGeometry(80, 60), matte('#0b1330'), 0, 0, -1));
-  const gap = .5, full = r * 2 + gap + word.userData.width; word.position.set(-full / 2 + r * 2 + gap, 0, 0); const ledge = shelf([word], -full / 2 - .5, full / 2 + .5, 1, .5, .2, solid('#22387f', { roughness: .6 })); scene.add(word, ball, ledge);
+  light(scene, { key: [-6, 7, 7], power: .95, tint: '#fff0d2', sky: .3, skyTint: '#9db2ff', soft: 1.1, size: 9, at: [0, 1, 0], shine: .3 });
+  // Night on the lake. The last light is behind the hills.
+  const above = sky([[0, '#f09a78'], [.13, '#e98d7c'], [.18, '#8a5a9a'], [.25, '#2f3a8c'], [.36, '#111b50'], [1, '#070c26']], { clouds: .25, cloud: '#c98aa0', seed: 41, stars: 420 });
+  const shore = land({ color: '#1f2d68', color2: '#2a3a7d', flat: -20, near: -20, rise: 7, rough: .9, seed: 23, y: -.7 }), wood_ = trees(shore, 230, { color: '#16215a', from: -23, to: -52, seed: 11, size: .8 }); haze(scene, '#5a4a8a', 30, 130); scene.add(above, shore, wood_);
+  const gap = .5, full = r * 2 + gap + word.userData.width; word.position.set(-full / 2 + r * 2 + gap, 0, 0); const ledge = shelf([word], -full / 2 - .5, full / 2 + .5, 1, .5, .2, matte('#ffffff', { map: wood('#7d6a78', '#3b3350', { boards: 3 }) })); scene.add(word, ball, ledge);
+  const under = water(scene, -.62, '#0a1238', [word, ball, ledge, above, shore, wood_], .74);
   return (t) => {
     const hit = .95, x = -full / 2 + r; ball.rest(x, bounce(t - .5, 6.5, hit - .5, .2), 0, squash(t, hit));
     word.children.forEach((m, i) => { const k = ease(t, hit + .02 + i * .05, hit + .75 + i * .05); m.position.set(mix(-word.position.x + x, m.userData.x, k), mix(0, 0, k) + 1.2 * Math.sin(Math.PI * k) * (1 - k), 0); m.visible = k > 0; });
-    const focus = look(cam, [0, mix(2.3, 1.9, ease(t, 0, 5.5)), 17], [0, .05, 0]);
+    const focus = look(cam, [0, mix(1.7, 1.35, ease(t, 0, 5.5)), 17], [0, -.05, 0]);
+    const [w2, b2] = under.children; b2.position.copy(ball.position); b2.scale.copy(ball.scale); word.children.forEach((m, i) => { w2.children[i].position.copy(m.position); w2.children[i].visible = m.visible; });
     return { scene, camera: cam, focus, lens: .04 };
   };
 }

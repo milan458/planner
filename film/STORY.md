@@ -13,6 +13,17 @@ Every number is from the same sample day in the app, so the desk, the cards and 
 | Proof | 20.5 to 25.5 | Three real cards, close enough to read, turn over as they're named. Five more screens behind. All of it flies into one Mac | Lands on each card to turn it, then jumps onto the Mac | Level, then down and in | Kept on your Mac | Runs, sleep, plans. All on your own Mac. |
 | Ask | 25.5 to 31 | Night. The name, the line, the address. Still for over two seconds | Drops, and the name comes out of it | Almost still | None | Dayline. See your day. Keep your data. |
 
+The film is one day, so every scene is a real place at its own hour. All of it is drawn in `src/places.js`; nothing is downloaded.
+
+| Scene | Hour | Place | What moves behind |
+| --- | --- | --- | --- |
+| Problem | Dawn | An oak desk with a felt mat, by a window | The shadow of a branch, a leaf |
+| Meet | Morning | A table under a big window, hills outside | A plant, leaf shadows on the wall |
+| How | Noon | Cream hills and trees under a wide sky | The camera, so near and far slide apart |
+| Answer | Golden hour | The start gantry of a running track | The camera |
+| Proof | Evening | A shelf and a desk at home, sunset outside | Plants |
+| Ask | Night | A still lake with stars | The reflections |
+
 The voice is 49 words in 31 seconds. Cuts land about a fifth of a second before their line. Music at 120 beats a minute, with a quiet
 moment before the last drop. One easing for every move (`ease` in `src/kit.js`), apart from the ball, which falls and
 bounces.
