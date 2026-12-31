@@ -124,7 +124,7 @@ async function connectHelper(id: AssistantId) {
     }
     saveAssistant(config);
   }
-  say(`${info.name} is connected. It is used only when you ask it something on the Plan screen${info.away ? `, and the plan and your words then go to ${info.goes}` : ". Nothing leaves this computer"}.`);
+  say(`${info.name} is connected. It is used only when you press Ask on the Today or Plan screen${info.away ? `, and what is planned and what you wrote then go to ${info.goes}` : ". Nothing leaves this computer"}.`);
 }
 
 async function connect() {
@@ -133,7 +133,7 @@ async function connect() {
     say("Choose what to connect:\n");
     for (const id of sourceIds) say(`  npm run connect ${id.padEnd(8)} ${sources[id].name}. ${sources[id].gives}`);
     say("\nOther bands: if yours can save to Apple Health on an iPhone, choose apple.");
-    say("\nOptional, to change plans in your own words:\n");
+    say("\nOptional, to add events, ask about your data and change plans in your own words:\n");
     for (const id of assistantIds) say(`  npm run connect ${id.padEnd(8)} ${assistants[id].name}. ${assistants[id].how}`);
     return;
   }

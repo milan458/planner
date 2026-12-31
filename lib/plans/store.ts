@@ -24,7 +24,7 @@ export function activePlan(db: Db, today: string): ActivePlan | null {
 
 /** Sessions added by hand in the days a draft covers. */
 export const byHand = (db: Db, draft: Draft, today: string) =>
-  db.get<{ n: number }>("SELECT count(*) AS n FROM plan_session WHERE plan_id IS NULL AND date BETWEEN ? AND ?", draft.changes ?? (draft.start > today ? draft.start : today), draft.end)!.n;
+  db.get<{ n: number }>("SELECT count(*) AS n FROM plan_session WHERE plan_id IS NULL AND kind IS NOT 'event' AND date BETWEEN ? AND ?", draft.changes ?? (draft.start > today ? draft.start : today), draft.end)!.n;
 
 /** Puts the draft on the Calendar. What has already happened is never touched. */
 export function useDraft(db: Db, draft: Draft, today: string, replaceByHand: boolean) {
@@ -34,7 +34,7 @@ export function useDraft(db: Db, draft: Draft, today: string, replaceByHand: boo
     const keep = draft.changes && old ? old.id : null;
     const id = keep ?? randomUUID();
     db.run("DELETE FROM plan_session WHERE plan_id IS NOT NULL AND date >= ?", from);
-    if (replaceByHand) db.run("DELETE FROM plan_session WHERE plan_id IS NULL AND date BETWEEN ? AND ?", draft.start > from ? draft.start : from, draft.end);
+    if (replaceByHand) db.run("DELETE FROM plan_session WHERE plan_id IS NULL AND kind IS NOT 'event' AND date BETWEEN ? AND ?", draft.start > from ? draft.start : from, draft.end);
     if (!keep) {
       db.run("DELETE FROM plan");
       db.run("INSERT INTO plan (id, created_at, start, end, answers) VALUES (?, ?, ?, ?, ?)", id, toLocalIso(Date.now()), draft.start, draft.end, JSON.stringify(draft.answers));

@@ -1,10 +1,14 @@
 # How the assistant is connected
 
-Written in December 2026. An assistant only ever returns a list of changes to a draft plan. Dayline checks each one in `lib/plans/change.ts`: dates stay inside the plan, race day stays, no run or week grows more than a tenth over the biggest in the plan, and no day gets more than two sessions.
+Written in December 2026. An assistant only ever returns a list of requests. For the box on Today (`lib/assistant/home.ts`) these are things to add, things to move and figures to look up. Dayline looks the figures up itself, so the assistant never sees a reading and cannot make one up. It cannot remove anything. On the Plan screen it returns changes to a draft. Dayline checks each one in `lib/plans/change.ts`: dates stay inside the plan, race day stays, no run or week grows more than a tenth over the biggest in the plan, and no day gets more than two sessions.
 
 ## What is sent
 
-The goal, the equipment, the planned sessions, today's date and what the person wrote. No name, heart rate, sleep or past workouts. The Plan screen shows the text.
+Today: what the person wrote, the date, and the names and dates of what is planned in the next 30 days. That includes events, such as a dinner.
+
+Plan: the goal, the equipment, the planned sessions, the date and what the person wrote. The screen shows the text.
+
+Never a name on the account, heart rate, sleep or past workouts.
 
 ## The choices
 

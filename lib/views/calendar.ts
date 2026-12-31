@@ -19,7 +19,7 @@ export function dayItems(date: string, today: string, workouts: Workout[], plan:
   const done = workouts.filter((w) => w.date === date).map((w): CellItem => ({ key: w.id, type: w.type, name: w.name, size: size(w.distanceM, w.durationS, units), state: "done" }));
   const open = plan
     .filter((p) => p.date === date && !p.workoutId)
-    .map((p): CellItem => ({ key: `plan-${p.id}`, type: p.type, name: p.title, size: size(p.distanceM, p.durationS, units), state: date < today ? "missed" : "planned" }));
+    .map((p): CellItem => ({ key: `plan-${p.id}`, type: p.type, name: p.title, size: size(p.distanceM, p.durationS, units), state: p.kind === "event" ? (date < today ? "done" : "planned") : date < today ? "missed" : "planned" }));
   return [...done, ...open];
 }
 
@@ -34,7 +34,7 @@ export function calendarView(data: Dataset, plan: PlanSession[], month: string, 
   const inMonth = <T extends { date: string }>(list: T[]) => list.filter((x) => x.date >= month && x.date <= last);
   const done = inMonth(workouts);
   const planned = inMonth(plan);
-  const ahead = planned.filter((p) => !p.workoutId && p.date >= today);
+  const ahead = planned.filter((p) => p.kind !== "event" && !p.workoutId && p.date >= today);
   const metres = (type: WorkoutType) => done.filter((w) => w.type === type).reduce((sum, w) => sum + (w.distanceM ?? 0), 0);
   const runAhead = ahead.filter((p) => p.type === "run").reduce((sum, p) => sum + (p.distanceM ?? 0), 0);
 

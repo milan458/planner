@@ -27,7 +27,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const data = dataset();
   const v = reviewView({
     data, settings, today: now.date, monday,
-    plan: readPlan(db, monday, addDays(now.date, 7), data.workouts),
+    plan: readPlan(db, monday, addDays(now.date, 7), data.workouts).filter((p) => p.kind !== "event"),
     checkins: readCheckins(db, monday, sunday < now.date ? sunday : now.date),
   });
   const link = (date: string | null) => date && `/review?week=${date}`;

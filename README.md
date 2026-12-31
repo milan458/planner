@@ -52,7 +52,13 @@ Plans are general advice, not medical advice.
 
 ## Add an assistant (optional)
 
-An AI you already use can change a plan in your own words, such as "I am away next week". Dayline works fully without one. Choose one on the **Sources** screen, or type one of these in the Dayline folder:
+An AI you already use can do three things. Dayline works fully without one.
+
+- **Add or move:** on Today, write "yoga Thursday 6 pm" or "move tomorrow's run to Saturday". It is done at once, with an **Undo** button.
+- **Ask:** on Today, write "how did I sleep last week?". The AI works out the question, and Dayline looks up the numbers.
+- **Change a plan:** on Plan, write "I am away next week".
+
+ Choose one on the **Sources** screen, or type one of these in the Dayline folder:
 
 | Command | Uses |
 | --- | --- |
@@ -62,7 +68,7 @@ An AI you already use can change a plan in your own words, such as "I am away ne
 | `npm run connect gemini` | A key from Google AI Studio |
 | `npm run connect other` | Any service with an OpenAI-style address |
 
-It is asked only when you press **Ask** on the Plan screen. It gets the plan and what you wrote, and the screen shows the exact text. It never gets your name or your health readings. Dayline checks every change and refuses unsafe ones, and you see the result before you use it. [How each one is connected](docs/assistant.md).
+It is asked only when you press **Ask**. It gets what you wrote and what is planned. It never gets your name or your health readings. Dayline checks every change and refuses unsafe ones, and you see the result before you use it. [How each one is connected](docs/assistant.md).
 
 ## Let it run by itself
 

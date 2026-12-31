@@ -20,6 +20,10 @@ test.beforeAll(async () => {
     const none = { id: null, date: null, type: null, title: null, note: null, km: null, minutes: null, exercises: null };
     const answer = asked.includes("ready set to true")
       ? { ready: true }
+      : asked.includes("What they wrote:")
+      ? asked.includes("sleep?")
+        ? { reply: "", add: [], move: [], find: [{ metric: "sleep", calc: "average", from: "2026-12-30", to: "2026-12-30" }], open: "sleep" }
+        : { reply: "", add: [{ title: "Dinner with Sam", type: "event", date: "2027-01-01", time: "19:30", km: null, minutes: null }], move: [], find: [], open: null }
       : { reply: "I moved your first session and added a swim.", changes: [{ ...none, action: "move", id: "s1", date: "2027-01-06" }, { ...none, action: "add", date: "2027-01-09", type: "swim", title: "Hotel pool", minutes: 30 }, { ...none, action: "add", date: "2027-01-16", type: "run", title: "Too far", km: 90 }] };
     res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(answer) } }] }));
   });
@@ -120,4 +124,39 @@ test("the form explains what is missing and keeps what was typed", async ({ page
   await page.getByRole("button", { name: "Build my plan" }).click();
   await expect(page.getByText("less than 4 weeks away")).toBeVisible();
   await expect(page.getByLabel("Race day")).toHaveValue("2027-01-10");
+});
+
+test("the box on Today adds an event, undoes it, and answers a question", async ({ page }) => {
+  await page.goto("/today");
+  await page.getByRole("link", { name: "Connect an assistant" }).click();
+  await page.getByRole("button", { name: "Connect On this computer" }).click();
+  await expect(card(page, "Assistant")).toContainText("Connected");
+  await page.goto("/today");
+  const box = card(page, "Ask or add");
+  const ask = async (text: string) => {
+    await box.getByLabel("Add an event or ask a question").fill(text);
+    await box.getByRole("button", { name: "Ask" }).click();
+  };
+  await ask("dinner with Sam on Friday at 7:30");
+  await expect(box).toContainText("Added Dinner with Sam, Friday, January 1 at 7:30 PM.");
+  expect(asked).not.toMatch(/hrv: |bpm|7h 24/i);
+  await healthy(page);
+  await box.getByRole("link", { name: /Added Dinner/ }).click();
+  await expect(card(page, "Friday, January 1")).toContainText("Dinner with Sam");
+  await page.goto("/today");
+  await ask("dinner with Sam on Friday at 7:30");
+  await box.getByRole("button", { name: "Undo" }).click();
+  await expect(box).toContainText("Undone.");
+  await ask("how did I sleep?");
+  await expect(box).toContainText("Sleep on Wednesday, December 30: 7h 24m.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await healthy(page);
+  await page.goto("/calendar?day=2027-01-01");
+  const day = card(page, "Friday, January 1");
+  await expect(day.getByRole("button", { name: "Remove Dinner with Sam" })).toHaveCount(1);
+  await day.getByRole("button", { name: "Remove Dinner with Sam" }).click();
+  await expect(day).not.toContainText("Dinner with Sam");
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByRole("button", { name: "Connect On this computer" })).toBeVisible();
 });

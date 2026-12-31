@@ -11,6 +11,9 @@ import { Count } from "@/components/ui/Count";
 import { Gap } from "@/components/ui/Gap";
 import { Ring } from "@/components/ui/Ring";
 import { span3, span4, span6 } from "@/components/ui/spans";
+import { AskBar } from "@/components/today/AskBar";
+import { assistants } from "@/lib/assistant";
+import { readAssistant } from "@/lib/assistant/run";
 import { readCheckin } from "@/lib/data/checkin";
 import { readPlan } from "@/lib/data/plan";
 import { clock } from "@/lib/date";
@@ -24,7 +27,8 @@ const parts = [["hrv", "HRV"], ["sleep", "Sleep"], ["pulse", "Pulse"], ["load", 
 export default function TodayPage() {
   const { db, demo, settings, now } = load();
   const data = dataset();
-  const plan = readPlan(db, now.date, now.date, data.workouts);
+  const plan = readPlan(db, now.date, now.date, data.workouts).filter((p) => p.kind !== "event");
+  const helper = readAssistant();
   const v = todayView({ data, settings, now, demo, checkin: readCheckin(db, now.date), plan: plan.find((p) => !p.workoutId) ?? plan[0] ?? null });
   const { score, usual, scores } = v.readiness;
   const passed = v.energy && v.energy.values.slice(0, Math.max(1, Math.floor(now.hour) - 5));
@@ -35,6 +39,7 @@ export default function TodayPage() {
 
   return (
     <Screen {...v.headline}>
+      <AskBar helper={helper && { name: assistants[helper.id].name, goes: assistants[helper.id].away ? assistants[helper.id].goes : null }} />
       <Card label="Readiness" note={usual == null ? "Out of 100" : `Usual ${Math.round(usual)}, last 90 days`} className={span3}>
         <Ring value={score} label={score == null ? "No readiness score yet" : `Readiness ${Math.round(score)} out of 100`}>
           {score == null ? <span className="num text-[44px] text-mut">–</span> : <Count value={Math.round(score)} intro className="num text-[60px]" />}

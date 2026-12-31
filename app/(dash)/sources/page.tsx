@@ -102,8 +102,8 @@ export default function SourcesPage() {
 
       <Card label="Assistant" note="Optional" className={span12}>
         <div id="assistant" className="flex scroll-mt-20 flex-col gap-1">
-          <p className="max-w-[80ch]">Connect an AI you already use, to change a training plan in your own words. Dayline works without one.</p>
-          <p className="max-w-[80ch] text-[13px] text-mut">It is asked only when you press Ask on the Plan screen. It then gets that plan and what you wrote, never your name or your health readings. Its answers count toward your own plan or bill with that company.</p>
+          <p className="max-w-[80ch]">Connect an AI you already use, to add things to your Calendar, ask about your data and change a plan in your own words. Dayline works without one.</p>
+          <p className="max-w-[80ch] text-[13px] text-mut">It is asked only when you press Ask, on Today or Plan. It then gets what you wrote and what is planned, never your name or your health readings. Dayline looks up the numbers itself. Its answers count toward your own plan or bill with that company.</p>
         </div>
         <ul className="flex flex-col">
           {assistantIds.map((id) => (

@@ -9,7 +9,7 @@ type Row = { id: number; date: string; time: number | null; type: WorkoutType; t
 export function readPlan(db: Db, from: string, to: string, workouts: Workout[]): PlanSession[] {
   const used = new Set<string>();
   return db.all<Row>("SELECT * FROM plan_session WHERE date BETWEEN ? AND ? ORDER BY date, time, id", from, to).map((r) => {
-    const match = workouts.find((w) => w.date === r.date && w.type === r.type && !used.has(w.id));
+    const match = r.kind === "event" ? undefined : workouts.find((w) => w.date === r.date && w.type === r.type && !used.has(w.id));
     if (match) used.add(match.id);
     return {
       id: r.id, date: r.date, time: r.time, type: r.type, title: r.title, note: r.note,

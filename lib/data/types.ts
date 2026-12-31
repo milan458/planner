@@ -27,7 +27,7 @@ export type PlanSession = {
   distanceM: number | null; durationS: number | null; targetHr: number | null; workoutId: string | null;
   planId: string | null; kind: SessionKind | null; exercises: Exercise[] | null;
 };
-export type SessionKind = "easy" | "long" | "tempo" | "intervals" | "race" | "strength";
+export type SessionKind = "easy" | "long" | "tempo" | "intervals" | "race" | "strength" /** Something that is not training, such as a dinner. It is never counted as done or missed. */ | "event";
 /** Reps are aimed for between `low` and `high`. */
 export type Exercise = { name: string; sets: number; low: number; high: number };
 export type StrengthSet = { id: number; exercise: string; sets: number; reps: number; weightKg: number | null };

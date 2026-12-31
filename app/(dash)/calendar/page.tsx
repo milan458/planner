@@ -149,7 +149,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <div>
               <h3 className="num text-[22px]">{p.title}</h3>
               <p className="text-[13px] text-mut">
-                {[missed ? "Not done" : p.time == null ? "Planned" : `Planned for ${clock(p.time)}`, p.distanceM ? `${distance(p.distanceM, units)} ${units}` : null, p.durationS ? hm(p.durationS / 60) : null].filter(Boolean).join(" · ")}
+                {[p.kind === "event" ? (p.time == null ? "All day" : clock(p.time)) : missed ? "Not done" : p.time == null ? "Planned" : `Planned for ${clock(p.time)}`, p.distanceM ? `${distance(p.distanceM, units)} ${units}` : null, p.durationS ? hm(p.durationS / 60) : null].filter(Boolean).join(" · ")}
               </p>
               {p.note && <p className="mt-1 text-[13px]">{p.note}</p>}
               <MoveSession key={p.date} id={p.id} date={p.date} name={p.title} />
