@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
-import { connectAssistant, reconnect, saveSettings, syncNow, type Result } from "@/app/(dash)/sources/actions";
+import { connectAssistant, connectCalendar, reconnect, saveSettings, syncNow, type Result } from "@/app/(dash)/sources/actions";
 import { Button } from "@/components/ui/Button";
 import { assistants, type AssistantId } from "@/lib/assistant";
 import type { Settings } from "@/lib/settings";
@@ -64,6 +64,21 @@ export function ConnectAssistant({ id }: { id: AssistantId }) {
         Connect<span className="sr-only"> {assistants[id].name}</span>
       </Button>
       <Note result={result} busy={busy && "Trying it. This can take a minute."} />
+    </form>
+  );
+}
+
+export function ConnectCalendar() {
+  const [result, submit, busy] = useActionState(connectCalendar, null);
+  return (
+    <form action={submit} className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        <input name="name" maxLength={40} aria-label="A name for the calendar" placeholder="Name it, such as Work" className="field max-w-[260px] flex-1 text-sm" />
+        <Button type="submit" disabled={busy}>
+          Use copied link
+        </Button>
+      </div>
+      <Note result={result} busy={busy && "Reading your calendar…"} />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { disconnectAssistant, setMode } from "./actions";
-import { ConnectAssistant, Reconnect, SettingsForm, SyncButton } from "@/components/sources/Forms";
+import { deleteCalendar, disconnectAssistant, setMode } from "./actions";
+import { ConnectAssistant, ConnectCalendar, Reconnect, SettingsForm, SyncButton } from "@/components/sources/Forms";
 import { Screen } from "@/components/shell/Screen";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -8,6 +8,7 @@ import { Chip } from "@/components/ui/Chip";
 import { span12, span4, span8 } from "@/components/ui/spans";
 import { assistantIds, assistants } from "@/lib/assistant";
 import { readAssistant } from "@/lib/assistant/run";
+import { calendarHelp, readCalendars } from "@/lib/calendars";
 import { clock, daysBetween, hourOf, shortDate } from "@/lib/date";
 import { load } from "@/lib/server";
 import { sourceIds, sources, type SourceId } from "@/lib/sources";
@@ -38,6 +39,7 @@ export default function SourcesPage() {
     return { ...r, broken, urgent: broken || expiring, fix, warn: broken || expiring || stale || r.message != null };
   });
   const helper = readAssistant();
+  const calendars = readCalendars(db);
   const attention = list.filter((r) => r.warn).length;
   const verdict = !rows.length ? "Nothing connected." : attention ? `${plural(attention, "source")} ${attention === 1 ? "needs" : "need"} a look.` : "All connected.";
   const fact = demo ? "These are sample readings." : rows.length ? "Everything stays on this computer." : "Pick your device below.";
@@ -98,6 +100,52 @@ export default function SourcesPage() {
             </Button>
           </form>
         )}
+      </Card>
+
+      <Card label="Your calendar" note={calendars.length > 0 && !demo && !rows.length ? <SyncButton /> : "Optional"} className={span12}>
+        <div id="calendars" className="flex scroll-mt-20 flex-col gap-1">
+          <p className="max-w-[80ch]">See your own events beside your workouts, with a warning when the two overlap. Dayline reads them every time it syncs and never changes them.</p>
+          <p className="max-w-[80ch] text-[13px] text-mut">Only names and times are kept, on this computer. They are not sent to the assistant.</p>
+        </div>
+        {calendars.length > 0 && (
+          <ul className="flex flex-col">
+            {calendars.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-line py-3">
+                <div className="min-w-0">
+                  <h3 className="num text-lg break-words">{c.name}</h3>
+                  <p className={`max-w-[75ch] text-[13px] ${c.message ? "" : "text-mut"}`}>
+                    {c.message ? `${c.message} ` : ""}Last read: {when(c.last_success)}
+                  </p>
+                </div>
+                {demo ? (
+                  <Chip>Sample</Chip>
+                ) : (
+                  <form action={deleteCalendar} className="flex items-center gap-2.5">
+                    <Chip tone={c.message ? "warn" : "good"}>{c.message ? "Check" : "Working"}</Chip>
+                    <input type="hidden" name="id" value={c.id} />
+                    <Button type="submit" variant="ghost">
+                      Remove<span className="sr-only"> {c.name}</span>
+                    </Button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <dl className="grid grid-cols-3 gap-5 border-t border-line pt-3 max-wide:grid-cols-1 max-wide:gap-2">
+          {calendarHelp.map((h) => (
+            <div key={h.name}>
+              <dt>
+                <a href={h.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+                  {h.name}
+                </a>
+              </dt>
+              <dd className="text-[13px] text-mut">{h.steps}</dd>
+            </div>
+          ))}
+        </dl>
+        <ConnectCalendar />
+        <p className="text-xs text-mut">The link works like a key, so it is taken from your clipboard and kept in the private file. Dayline then clears the clipboard.</p>
       </Card>
 
       <Card label="Assistant" note="Optional" className={span12}>

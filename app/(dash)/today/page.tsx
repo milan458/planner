@@ -14,6 +14,7 @@ import { span3, span4, span6 } from "@/components/ui/spans";
 import { AskBar } from "@/components/today/AskBar";
 import { assistants } from "@/lib/assistant";
 import { readAssistant } from "@/lib/assistant/run";
+import { clash, readEvents } from "@/lib/calendars";
 import { readCheckin } from "@/lib/data/checkin";
 import { readPlan } from "@/lib/data/plan";
 import { clock } from "@/lib/date";
@@ -29,7 +30,9 @@ export default function TodayPage() {
   const data = dataset();
   const plan = readPlan(db, now.date, now.date, data.workouts).filter((p) => p.kind !== "event");
   const helper = readAssistant();
-  const v = todayView({ data, settings, now, demo, checkin: readCheckin(db, now.date), plan: plan.find((p) => !p.workoutId) ?? plan[0] ?? null });
+  const next = plan.find((p) => !p.workoutId);
+  const busy = next && clash(readEvents(db, now.date, now.date), next);
+  const v = todayView({ data, settings, now, demo, checkin: readCheckin(db, now.date), plan: next ?? plan[0] ?? null });
   const { score, usual, scores } = v.readiness;
   const passed = v.energy && v.energy.values.slice(0, Math.max(1, Math.floor(now.hour) - 5));
   const peak = passed && Math.max(...passed);
@@ -126,6 +129,7 @@ export default function TodayPage() {
               ))}
             </div>
           )}
+          {busy && <p className="text-[13px] text-amber">{busy}</p>}
           <ButtonLink href={`/calendar?day=${now.date}`} className="self-start">
             Open the plan
           </ButtonLink>

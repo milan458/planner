@@ -6,6 +6,7 @@ import { addDays, daysBetween, toLocalIso } from "@/lib/date";
 import type { Db } from "@/lib/db/open";
 import { home } from "@/lib/db/paths";
 import { sources } from "@/lib/sources";
+import { readCalendars } from "@/lib/calendars";
 import { backupFolder, backups } from "./backup";
 import type { SourceRow } from "./engine";
 import { isScheduled } from "./schedule";
@@ -54,6 +55,8 @@ export async function doctor(db: Db): Promise<Check[]> {
       add(left > 14, `${name}’s key lasts until ${r.key_expiry}`, left < 0 ? `${name}’s key has expired` : `${name}’s key expires in ${left} days`, fix, left < 0 ? "bad" : "warn");
     }
   }
+
+  for (const c of readCalendars(db)) out.push(c.message ? { state: "warn", text: `Your calendar ${c.name}: ${c.message}` } : { state: "ok", text: `Your calendar ${c.name} was read at ${c.last_success?.slice(0, 16).replace("T", " ")}` });
 
   const last = backups().at(-1);
   if (last) {

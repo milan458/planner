@@ -50,6 +50,14 @@ It loads your last 12 months, then shows the last 3 days so you can compare them
 
 Plans are general advice, not medical advice.
 
+## Your own calendar (optional)
+
+**Show it in Dayline.** On **Sources**, under "Your calendar", follow the steps for Google, Outlook or Apple to copy your calendar's link. Then press **Use copied link**, or run `npm run connect calendar`. Your events appear on the Calendar screen, with a warning when one overlaps a workout. Dayline reads them at each sync and never changes them.
+
+Anyone with that link can read your calendar, so it is kept in the private file. Apple has no private link: the calendar has to be public to whoever has its link.
+
+**Put your plan in your calendar.** On **Calendar** or **Plan**, save the plan as a calendar file and import it. The file does not update itself. Import it into a separate calendar, so you can clear that one and import again after the plan changes.
+
 ## Add an assistant (optional)
 
 An AI you already use can do three things. Dayline works fully without one.

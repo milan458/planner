@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { spawn, type ChildProcess } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import AxeBuilder from "@axe-core/playwright";
@@ -16,7 +17,7 @@ let server: ChildProcess;
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   await brand.start();
-  Object.assign(home.env, { DAYLINE_TEST_GARMIN: brand.url, DAYLINE_PORT: String(PORT) });
+  Object.assign(home.env, { DAYLINE_TEST_GARMIN: brand.url, DAYLINE_TEST_CALENDAR: "1", DAYLINE_PORT: String(PORT) });
   delete home.env.DAYLINE_DEMO;
   server = spawn(process.execPath, ["scripts/next.mjs", "start"], { env: home.env, stdio: "ignore" });
   await expect.poll(() => fetch(url("/today")).then((r) => r.status, () => 0), { timeout: 20_000 }).toBe(200);
@@ -149,4 +150,30 @@ test("settings are saved and used", async ({ page }) => {
   await expect(page.getByText("Spring marathon")).toBeVisible();
   await page.goto(url("/routes"));
   await expect(card(page, "Splits")).toContainText("Per mi");
+});
+
+test("connect your own calendar from the screen, see it, and remove it", async ({ page }) => {
+  const day = TODAY.replaceAll("-", "");
+  const feed = createServer((_, res) => void res.end(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:${day}T230000\r\nDTEND:${day}T233000\r\nSUMMARY:Call with Priya\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`));
+  await new Promise<void>((done) => feed.listen(0, "127.0.0.1", done));
+  const link = `http://127.0.0.1:${(feed.address() as { port: number }).port}/private.ics`;
+  await page.goto(url("/sources"));
+  const mine = card(page, "Your calendar");
+  home.copy("hello there");
+  await mine.getByRole("button", { name: "Use copied link" }).click();
+  await expect(mine).toContainText("clipboard does not hold a calendar link", { timeout: 20_000 });
+  home.copy(link);
+  await mine.getByLabel("A name for the calendar").fill("Work");
+  await mine.getByRole("button", { name: "Use copied link" }).click();
+  await expect(mine.getByRole("heading", { name: "Work" })).toBeVisible({ timeout: 20_000 });
+  expect(home.clipboard().trim()).toBe("");
+  expect(await page.content()).not.toContain("private.ics");
+  await page.goto(url("/calendar"));
+  await expect(page.getByRole("region", { name: "Your calendar" })).toContainText("Call with Priya11:00 PM to 11:30 PM");
+  await page.goto(url("/sources"));
+  await mine.getByRole("button", { name: "Remove Work" }).click();
+  await expect(mine.getByRole("heading", { name: "Work" })).toHaveCount(0);
+  await page.goto(url("/calendar"));
+  await expect(page.locator("body")).not.toContainText("Call with Priya");
+  feed.close();
 });

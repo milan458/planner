@@ -14,6 +14,8 @@ import { clearClipboard, openPage, readClipboard } from "./computer";
 import { doctor } from "./doctor";
 import { askAgain, markConnected, syncSource, type SourceRow } from "./engine";
 import { lock } from "./lock";
+import { connectCalendar, syncCalendars } from "./calendars";
+import { calendarHelp, readCalendars } from "@/lib/calendars";
 import { isScheduled, schedule, unschedule } from "./schedule";
 import { connectFolder, dayFiles, likelyFolders } from "./sources/apple";
 import { connectCoros } from "./sources/coros";
@@ -29,6 +31,7 @@ const { positionals, values } = parseArgs({
     again: { type: "boolean" }, // from the dashboard: no questions, reuse what is saved or copied
     days: { type: "string" },
     folder: { type: "string" },
+    called: { type: "string" }, // a name for a calendar
     model: { type: "string" }, // for an assistant on this computer
   },
 });
@@ -80,8 +83,34 @@ async function sync() {
   try {
     if (backUp(db)) log("Backup made.");
     const ids = db.all<{ id: SourceId }>("SELECT id FROM source ORDER BY connected_at, id").map((s) => s.id).filter((id) => !name || id === name);
-    if (!ids.length) return void say(name ? `${name} is not connected. Run: npm run connect ${name}` : "Nothing is connected yet. Run: npm run connect");
+    const calendars = name ? [] : readCalendars(db);
+    if (!ids.length && !calendars.length) return void say(name ? `${name} is not connected. Run: npm run connect ${name}` : "Nothing is connected yet. Run: npm run connect");
     if (!(await runSync(db, ids))) process.exitCode = 1;
+    for (const { ok, line } of calendars.length ? await syncCalendars(db) : []) {
+      say(line);
+      log(line);
+      if (!ok) process.exitCode = 1;
+    }
+  } finally {
+    free();
+  }
+}
+
+/** Your own calendar, read only. The link is as good as a key, so it is handled like one. */
+async function connectOwnCalendar() {
+  let called = values.called?.trim();
+  if (!values.again) {
+    say("Copy your calendar’s private link. Dayline only reads it.\n");
+    for (const h of calendarHelp) say(`${h.name}: ${h.url}\n  ${h.steps}\n`);
+    called ||= await ask("A name for this calendar, such as Work: ");
+    await ask("When the link is copied, press Enter here. It will not be shown. ");
+  }
+  const free = await lock(15_000);
+  if (!free) throw new Stop("A sync is still running. Try again in a few minutes.");
+  try {
+    const n = await connectCalendar(realDb(), (called || "My calendar").slice(0, 40), copied("a calendar link"));
+    say(`Your calendar is connected, with ${n} entries. They appear on the Calendar screen.`);
+    if (isScheduled() === "no") say("To keep it up to date by itself, run: npm run schedule");
   } finally {
     free();
   }
@@ -129,10 +158,12 @@ async function connectHelper(id: AssistantId) {
 
 async function connect() {
   if (isAssistant(name)) return connectHelper(name);
+  if (name === "calendar") return connectOwnCalendar();
   if (!isSource(name)) {
     say("Choose what to connect:\n");
     for (const id of sourceIds) say(`  npm run connect ${id.padEnd(8)} ${sources[id].name}. ${sources[id].gives}`);
     say("\nOther bands: if yours can save to Apple Health on an iPhone, choose apple.");
+    say("\nOptional, to see your own events beside your workouts:\n\n  npm run connect calendar Google, Outlook or Apple. Only read, never changed.");
     say("\nOptional, to add events, ask about your data and change plans in your own words:\n");
     for (const id of assistantIds) say(`  npm run connect ${id.padEnd(8)} ${assistants[id].name}. ${assistants[id].how}`);
     return;

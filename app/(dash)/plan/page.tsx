@@ -263,6 +263,9 @@ function Active({ plan }: { plan: ActivePlan }) {
           <form action={changePlan} className="flex *:flex-1">
             <Button type="submit">Change this plan</Button>
           </form>
+          <a href="/api/plan-file" download="dayline-plan.ics" className="inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-white/6 px-4 font-medium hover:bg-white/10">
+            Save as a calendar file
+          </a>
           <ButtonLink href="/plan?new" variant="ghost">
             Make a new plan
           </ButtonLink>

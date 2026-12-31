@@ -29,7 +29,7 @@ export function mode(): Mode {
   if (process.env.DAYLINE_DEMO === "1") return "demo";
   const chosen = realDb().get<{ value: string }>("SELECT value FROM setting WHERE key = 'mode'")?.value;
   if (chosen === "demo" || chosen === "real") return chosen;
-  return realDb().get("SELECT 1 FROM source LIMIT 1") ? "real" : "demo";
+  return realDb().get("SELECT 1 FROM source UNION ALL SELECT 1 FROM calendar LIMIT 1") ? "real" : "demo";
 }
 
 export const currentDb = () => (mode() === "demo" ? demoDb() : realDb());

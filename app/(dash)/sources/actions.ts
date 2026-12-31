@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { revalidatePath } from "next/cache";
 import { assistants, isAssistant } from "@/lib/assistant";
 import { connectAssistant as tryAssistant, readAssistant, saveAssistant } from "@/lib/assistant/run";
+import { removeCalendar } from "@/sync/calendars";
 import { realDb } from "@/lib/db";
 import { load } from "@/lib/server";
 import { parseSettings, writeSettings } from "@/lib/settings";
@@ -48,6 +49,20 @@ export async function reconnect(_: Result, form: FormData): Promise<Result> {
   revalidatePath("/", "layout");
   if (r === "running") return { ok: true, text: kind === "browser" ? `Finish on ${sources[id].name}’s page. This page updates by itself.` : "Connected. Still loading." };
   return r.ok ? { ok: true, text: "Connected." } : { ok: false, text: lastLine(r.out) };
+}
+
+/** The link is taken from the clipboard by the command, so it never passes through this page. */
+export async function connectCalendar(_: Result, form: FormData): Promise<Result> {
+  const called = String(form.get("name") ?? "").trim().slice(0, 40);
+  const r = await command(["connect", "calendar", "--again", `--called=${called}`], 60_000);
+  revalidatePath("/", "layout");
+  if (r === "running") return { ok: true, text: "Still reading it. This page updates by itself." };
+  return r.ok ? { ok: true, text: "Connected." } : { ok: false, text: r.out.trim().split("\n")[0] ?? "" };
+}
+
+export async function deleteCalendar(form: FormData) {
+  removeCalendar(realDb(), String(form.get("id")));
+  revalidatePath("/", "layout");
 }
 
 export async function saveSettings(_: Result, form: FormData): Promise<Result> {

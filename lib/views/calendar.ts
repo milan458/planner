@@ -1,9 +1,10 @@
 import type { Dataset } from "@/lib/data/dataset";
 import type { PlanSession, Workout, WorkoutType } from "@/lib/data/types";
+import { eventTime, type DayEvent } from "@/lib/calendars";
 import { addDays, addMonths, daysBetween, monthName, weekday } from "@/lib/date";
 import { distance, hm, metresPer, plural, type Units } from "@/lib/format";
 
-export type CellItem = { key: string; type: WorkoutType; name: string; size: string; state: "done" | "planned" | "missed" };
+export type CellItem = { key: string; type: WorkoutType | null; name: string; size: string; state: "done" | "planned" | "missed" | "yours" };
 
 const size = (metres: number | null, seconds: number | null, units: Units) =>
   metres ? `${distance(metres, units)} ${units}` : seconds ? hm(seconds / 60) : "";
@@ -15,20 +16,21 @@ export function monthSpan(month: string) {
   return { from, to: addDays(last, 6 - weekday(last)), last };
 }
 
-export function dayItems(date: string, today: string, workouts: Workout[], plan: PlanSession[], units: Units): CellItem[] {
+export function dayItems(date: string, today: string, workouts: Workout[], plan: PlanSession[], units: Units, own: DayEvent[] = []): CellItem[] {
   const done = workouts.filter((w) => w.date === date).map((w): CellItem => ({ key: w.id, type: w.type, name: w.name, size: size(w.distanceM, w.durationS, units), state: "done" }));
   const open = plan
     .filter((p) => p.date === date && !p.workoutId)
     .map((p): CellItem => ({ key: `plan-${p.id}`, type: p.type, name: p.title, size: size(p.distanceM, p.durationS, units), state: p.kind === "event" ? (date < today ? "done" : "planned") : date < today ? "missed" : "planned" }));
-  return [...done, ...open];
+  const yours = own.filter((e) => e.date === date).map((e, i): CellItem => ({ key: `own-${i}`, type: null, name: e.title, size: eventTime(e), state: "yours" }));
+  return [...done, ...open, ...yours];
 }
 
-export function calendarView(data: Dataset, plan: PlanSession[], month: string, units: Units) {
+export function calendarView(data: Dataset, plan: PlanSession[], month: string, units: Units, own: DayEvent[] = []) {
   const { today, workouts } = data;
   const { from, to, last } = monthSpan(month);
   const cells = Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => {
     const date = addDays(from, i);
-    return { date, inMonth: date >= month && date <= last, items: dayItems(date, today, workouts, plan, units) };
+    return { date, inMonth: date >= month && date <= last, items: dayItems(date, today, workouts, plan, units, own) };
   });
 
   const inMonth = <T extends { date: string }>(list: T[]) => list.filter((x) => x.date >= month && x.date <= last);

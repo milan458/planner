@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Gap } from "@/components/ui/Gap";
 import { span4, span8 } from "@/components/ui/spans";
+import { clash, eventTime, readCalendars, readEvents } from "@/lib/calendars";
 import { readPlan, readSets } from "@/lib/data/plan";
 import { readRoute } from "@/lib/data/routes";
 import { addMonths, clock, hourOf, isDate, longDate, monthDay, monthName, monthStart } from "@/lib/date";
@@ -25,8 +26,9 @@ const tones: Record<CellItem["state"], string> = {
   done: "bg-blue/30 text-ink",
   planned: "border border-dashed border-white/35 text-ink",
   missed: "border border-dashed border-white/20 text-mut",
+  yours: "bg-white/15 text-ink",
 };
-const marks: Record<CellItem["state"], string> = { done: "bg-blue", planned: "border border-white/60", missed: "border border-white/30" };
+const marks: Record<CellItem["state"], string> = { done: "bg-blue", planned: "border border-white/60", missed: "border border-white/30", yours: "bg-white/70" };
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { day } = await searchParams;
@@ -37,7 +39,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const month = monthStart(picked);
   const { from, to } = monthSpan(month);
   const plan = readPlan(db, from, to, data.workouts);
-  const v = calendarView(data, plan, month, units);
+  const own = readEvents(db, from, to);
+  const mine = own.filter((e) => e.date === picked);
+  const v = calendarView(data, plan, month, units, own);
   const weeks = Array.from({ length: v.cells.length / 7 }, (_, i) => v.cells.slice(i * 7, i * 7 + 7));
 
   const done = data.workouts.filter((w) => w.date === picked);
@@ -50,6 +54,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const last = lastSets(db, lifts.map((e) => e.name), picked);
   const logged = new Set(sets.map((s) => s.exercise.toLowerCase()));
   const strengthDay = lifts.length > 0 || sets.length > 0 || done.some((w) => w.type === "strength") || open.some((p) => p.type === "strength");
+  const hasOwn = readCalendars(db).length > 0;
   const { thisMonth, lastMonth, lastName } = v.distance;
   const length = Math.max(thisMonth.length, lastMonth.length, 28);
   const pad = (list: number[]) => Array.from({ length }, (_, i) => list[i] ?? null);
@@ -99,7 +104,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                         <span key={item.key} className={`flex items-center justify-between gap-1 rounded-md px-1.5 py-px text-[11px] leading-4 max-phone:sr-only ${tones[item.state]}`}>
                           <span className="truncate">{item.name}</span>
                           <span className="sr-only">
-                            , {item.state}, {item.size}
+                            , {item.state === "yours" ? "your calendar" : item.state}, {item.size}
                           </span>
                         </span>
                       ))}
@@ -116,6 +121,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             ))}
           </tbody>
         </table>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p aria-hidden="true" className="flex gap-4 text-xs text-mut">
           <span className="flex items-center gap-1.5">
             <i className="size-2.5 rounded-sm bg-blue" /> Done
@@ -123,7 +129,23 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <span className="flex items-center gap-1.5">
             <i className="size-2.5 rounded-sm border border-dashed border-white/60" /> Planned
           </span>
+          {hasOwn && (
+            <span className="flex items-center gap-1.5">
+              <i className="size-2.5 rounded-sm bg-white/70" /> Your calendar
+            </span>
+          )}
         </p>
+          <div className="flex flex-wrap items-center gap-x-4">
+            {!hasOwn && (
+              <Link href="/sources#calendars" className="inline-flex min-h-11 items-center text-[13px] underline underline-offset-4">
+                Show my own calendar here
+              </Link>
+            )}
+            <a href="/api/plan-file" download="dayline-plan.ics" className="inline-flex min-h-11 items-center text-[13px] underline underline-offset-4">
+              Save my plan as a calendar file
+            </a>
+          </div>
+        </div>
       </Card>
 
       <Card label={longDate(picked)} className={`${span4} max-wide:col-span-12! max-phone:col-span-1!`}>
@@ -152,11 +174,25 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 {[p.kind === "event" ? (p.time == null ? "All day" : clock(p.time)) : missed ? "Not done" : p.time == null ? "Planned" : `Planned for ${clock(p.time)}`, p.distanceM ? `${distance(p.distanceM, units)} ${units}` : null, p.durationS ? hm(p.durationS / 60) : null].filter(Boolean).join(" · ")}
               </p>
               {p.note && <p className="mt-1 text-[13px]">{p.note}</p>}
+              {picked >= now.date && clash(mine, p) && <p className="mt-1 text-[13px] text-amber">{clash(mine, p)}</p>}
               <MoveSession key={p.date} id={p.id} date={p.date} name={p.title} />
             </div>
             <RemoveButton kind="session" id={p.id} name={p.title} />
           </section>
         ))}
+        {mine.length > 0 && (
+          <section aria-label="Your calendar" className="border-t border-line pt-2.5">
+            <h3 className="pb-1 text-xs text-mut">Your calendar</h3>
+            <ul>
+              {mine.map((e, i) => (
+                <li key={i} className="flex justify-between gap-3 py-1">
+                  <span className="min-w-0 break-words">{e.title}</span>
+                  <span className="shrink-0 text-mut">{eventTime(e)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {strengthDay && (
           <section aria-label="Strength sets" className="flex flex-col gap-1 border-t border-line pt-2.5">
             {sets.map((s) => (

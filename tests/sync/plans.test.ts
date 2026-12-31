@@ -129,8 +129,8 @@ test("a version 1 file is upgraded without losing anything", () => {
   // The file as version 1 made it: today's tables without what the upgrade adds.
   const v1 = schema
     .replace(/  plan_id TEXT,[^\n]*\n  kind TEXT,[^\n]*\n  exercises TEXT[^\n]*\n/, "")
-    .replace("  workout_id TEXT,\n) STRICT", "  workout_id TEXT\n) STRICT").replace(/CREATE TABLE plan \([\s\S]*?STRICT;/, "").replace(/CREATE TABLE body[^\n]*\n/, "");
-  assert.doesNotMatch(v1, /plan_id|exercises|TABLE body|TABLE plan \(/);
+    .replace("  workout_id TEXT,\n) STRICT", "  workout_id TEXT\n) STRICT").replace(/CREATE TABLE plan \([\s\S]*?STRICT;/, "").replace(/CREATE TABLE body[^\n]*\n/, "").replace(/CREATE TABLE calendar \([\s\S]*?calendar_event\(date\);/, "");
+  assert.doesNotMatch(v1, /plan_id|exercises|TABLE body|TABLE plan \(|calendar/);
   raw.exec(`${v1} PRAGMA user_version = 1;`);
   raw.exec("INSERT INTO plan_session (date, type, title) VALUES ('2027-01-05', 'run', 'Mine')");
   raw.exec("INSERT INTO daily (date, source, steps) VALUES ('2026-12-29', 'garmin', 8000)");

@@ -7,7 +7,7 @@ import { writeSettings, defaults } from "@/lib/settings";
 import { trackDistances } from "@/lib/route";
 import type { WorkoutType } from "./types";
 
-export const SAMPLE_VERSION = "6";
+export const SAMPLE_VERSION = "7";
 export const SAMPLE_TODAY = "2026-12-30";
 export const SAMPLE_HOUR = 14 + 20 / 60;
 
@@ -110,7 +110,7 @@ export function seedSample(db: Db, { sleepMean = PAST_SLEEP_MEAN, lastWeek = LAS
   const next = noise(7);
 
   db.transaction(() => {
-    for (const t of ["route_point", "workout", "daily", "sleep", "strength_set", "checkin", "plan_session", "plan", "body", "source", "setting"])
+    for (const t of ["route_point", "workout", "daily", "sleep", "strength_set", "checkin", "plan_session", "plan", "body", "calendar_event", "calendar", "source", "setting"])
       db.run(`DELETE FROM ${t}`);
     writeSettings(db, { ...defaults, mainSource: "garmin", goalName: "Half marathon", goalDate: "2027-03-21", heightCm: 178 });
     db.upsert("source", ["id"], {
@@ -223,6 +223,10 @@ export function seedSample(db: Db, { sleepMean = PAST_SLEEP_MEAN, lastWeek = LAS
       date: SAMPLE_TODAY, water_ml: 1400, protein_g: 92, supplements: "[true,false,false,false]",
       cups: JSON.stringify([{ t: 8, mg: 95 }, { t: 12.5, mg: 63 }]), bedtime: 22.75, wake: 6.75, energy: 4,
     });
+    // A few things from a pretend calendar of one's own, one of them in the way of a run.
+    db.upsert("calendar", ["id"], { id: "sample", name: "Personal", added_at: `${EARLY}T09:00:00-05:00`, last_success: `${SAMPLE_TODAY}T14:20:00-05:00` });
+    for (const [ahead, start, end, title] of [[-6, null, null, "Family"], [-5, null, null, "Family"], [0, 10, 11, "Dentist"], [1, 20, 23.5, "Party"], [3, 10, 11.5, "Brunch"], [6, 9, 10, "Team call"], [13, 9, 10, "Team call"], [16, 19, 21.5, "Concert"]] as const)
+      db.run("INSERT INTO calendar_event (calendar_id, date, start, end, title, free) VALUES ('sample', ?, ?, ?, ?, 0)", addDays(SAMPLE_TODAY, ahead), start, end, title);
     db.upsert("setting", ["key"], { key: "sampleVersion", value: SAMPLE_VERSION });
   });
 }

@@ -1,6 +1,7 @@
 // The box on Today. The assistant only turns words into a request: what to add, what
 // to move, or which figures to look up. Dayline does the adding and the looking up,
 // so an answer never holds a number the assistant made up, and it never sees a reading.
+import { clash, eventTime, readEvents } from "@/lib/calendars";
 import type { Weight } from "@/lib/data/body";
 import type { Dataset } from "@/lib/data/dataset";
 import { workoutTypes, type PlanSession, type WorkoutType } from "@/lib/data/types";
@@ -88,6 +89,12 @@ export function doRequest(db: Db, data: Dataset, weights: Weight[], plan: PlanSe
     return false;
   };
 
+  // Checked here, not by the assistant, which is never sent these events.
+  const note = (s: Parameters<typeof clash>[1], title: string) => {
+    const hit = clash(readEvents(db, s.date, s.date), s);
+    if (hit && warn.size < 4) warn.add(`${title} on ${shortDate(s.date)}: ${hit.charAt(0).toLowerCase()}${hit.slice(1)}`);
+  };
+
   const adds = list(a.add);
   if (adds.length > MOST) warn.add(`Only the first ${MOST} were added.`);
   db.transaction(() => {
@@ -102,6 +109,7 @@ export function doRequest(db: Db, data: Dataset, weights: Weight[], plan: PlanSe
       undo.added.push(Number(lastInsertRowid));
       const size = [km ? `${distance(km * 1000, units)} ${units}` : null, minutes ? hm(minutes) : null].filter(Boolean).join(", ");
       lines.push({ text: `Added ${title}, ${when(s.date, time)}${size ? ` (${size})` : ""}.`, href: `/calendar?day=${s.date}` });
+      note({ date: s.date, time, type: event ? "other" : (s.type as WorkoutType), distanceM: km && km * 1000, durationS: minutes && minutes * 60 }, title);
     }
     for (const m of list(a.move).slice(0, MOST)) {
       const old = plan.find((p) => p.id === m.id);
@@ -115,6 +123,7 @@ export function doRequest(db: Db, data: Dataset, weights: Weight[], plan: PlanSe
       db.run("UPDATE plan_session SET date = ?, time = ? WHERE id = ?", m.date, time, old.id);
       undo.moved.push({ id: old.id, date: old.date, time: old.time });
       lines.push({ text: `Moved ${old.title} to ${when(m.date, time)}.`, href: `/calendar?day=${m.date}` });
+      note({ ...old, date: m.date, time }, old.title);
     }
   });
   // A long series reads better as one line.
@@ -149,7 +158,10 @@ function look(metric: Metric, calc: Sum, from: string, until: string, data: Data
   const span = from === until ? longDate(from) : `${shortDate(from)} to ${shortDate(until)}`;
   if (metric === "planned") {
     const rows = db.all<{ date: string; time: number | null; title: string; distance_m: number | null }>("SELECT date, time, title, distance_m FROM plan_session WHERE date BETWEEN ? AND ? ORDER BY date, time, id LIMIT 12", from, until);
-    return rows.length ? rows.map((r) => ({ text: `${when(r.date, r.time)}: ${r.title}${r.distance_m ? `, ${distance(r.distance_m, units)} ${units}` : ""}`, href: `/calendar?day=${r.date}` })) : [{ text: `Nothing is planned for ${span}.` }];
+    const own = readEvents(db, from, until).slice(0, 12).map((e) => ({ date: e.date, at: e.start, line: { text: `${longDate(e.date)}, ${eventTime(e).toLowerCase() === "all day" ? "all day" : eventTime(e)}: ${e.title}`, href: `/calendar?day=${e.date}` } }));
+    const planned = rows.map((r) => ({ date: r.date, at: r.time, line: { text: `${when(r.date, r.time)}: ${r.title}${r.distance_m ? `, ${distance(r.distance_m, units)} ${units}` : ""}`, href: `/calendar?day=${r.date}` } }));
+    const both = [...planned, ...own].sort((x, y) => x.date.localeCompare(y.date) || (x.at ?? -1) - (y.at ?? -1));
+    return both.length ? both.map((x) => x.line) : [{ text: `Nothing is planned for ${span}.` }];
   }
   const to = until > today ? today : until;
   const days = from <= to ? dateRange(from < addDays(today, -456) ? addDays(today, -456) : from, to) : [];

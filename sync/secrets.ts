@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "
 import { inHome } from "@/lib/db/paths";
 import type { SourceId } from "@/lib/sources";
 
-type Owner = SourceId | `assistant:${string}`;
+type Owner = SourceId | `assistant:${string}` | `calendar:${string}`;
 
 export const secretsPath = () => inHome("secrets.json");
 

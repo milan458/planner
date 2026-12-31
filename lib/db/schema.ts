@@ -1,6 +1,6 @@
 // One row per brand everywhere: values from different brands are stored side by
 // side and only chosen between when they are read (see lib/data/dataset.ts).
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const schema = `
 CREATE TABLE daily (
@@ -74,6 +74,17 @@ CREATE TABLE source (
   progress TEXT                                      -- JSON: how far the first load has got
 ) STRICT;
 
+CREATE TABLE calendar (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, added_at TEXT NOT NULL,
+  last_success TEXT, message TEXT                    -- its link is in the private file, not here
+) STRICT;
+CREATE TABLE calendar_event (
+  calendar_id TEXT NOT NULL REFERENCES calendar(id) ON DELETE CASCADE,
+  date TEXT NOT NULL, start REAL, end REAL,          -- hours of that day; null when it lasts all day
+  title TEXT NOT NULL, free INTEGER NOT NULL
+) STRICT;
+CREATE INDEX calendar_event_date ON calendar_event(date);
+
 CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 `;
 
@@ -88,5 +99,17 @@ CREATE TABLE plan (
   start TEXT NOT NULL, end TEXT NOT NULL, answers TEXT NOT NULL
 ) STRICT;
 CREATE TABLE body (date TEXT PRIMARY KEY, weight_kg REAL NOT NULL) STRICT;
+`,
+  2: `
+CREATE TABLE calendar (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, added_at TEXT NOT NULL,
+  last_success TEXT, message TEXT                    -- its link is in the private file, not here
+) STRICT;
+CREATE TABLE calendar_event (
+  calendar_id TEXT NOT NULL REFERENCES calendar(id) ON DELETE CASCADE,
+  date TEXT NOT NULL, start REAL, end REAL,          -- hours of that day; null when it lasts all day
+  title TEXT NOT NULL, free INTEGER NOT NULL
+) STRICT;
+CREATE INDEX calendar_event_date ON calendar_event(date);
 `,
 };

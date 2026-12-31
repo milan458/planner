@@ -39,3 +39,9 @@ Written from each brand's official documentation in December 2026. No live accou
 3. Fetch a few routes.
 
 Each step's readings and its progress are saved in one transaction, so stopping at any point loses and repeats nothing. A missing value never erases a stored one.
+
+## Your own calendar
+
+`lib/calendars/parse.ts` reads the iCal format with `ical.js` (MPL-2.0). It keeps names, times and whether you are free, from two months back to 13 months ahead, and replaces them at each read. If a read fails, the last events stay and Sources says why. Entries that came from Dayline's own plan file are left out, so importing it does not show each workout twice.
+
+Tested with files written like Google's and Outlook's, against a stand-in server. No live calendar has been read yet.
