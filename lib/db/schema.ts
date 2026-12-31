@@ -1,6 +1,6 @@
 // One row per brand everywhere: values from different brands are stored side by
 // side and only chosen between when they are read (see lib/data/dataset.ts).
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const schema = `
 CREATE TABLE daily (
@@ -52,9 +52,19 @@ CREATE TABLE plan_session (
   id INTEGER PRIMARY KEY, date TEXT NOT NULL, time REAL, type TEXT NOT NULL,
   title TEXT NOT NULL, note TEXT,
   distance_m REAL, duration_s REAL, target_hr INTEGER,
-  workout_id TEXT
+  workout_id TEXT,
+  plan_id TEXT,                                      -- the generated plan it came from; null when added by hand
+  kind TEXT,                                         -- easy | long | tempo | intervals | race | strength
+  exercises TEXT                                     -- JSON, for strength
 ) STRICT;
 CREATE INDEX plan_date ON plan_session(date);
+
+CREATE TABLE plan (
+  id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
+  start TEXT NOT NULL, end TEXT NOT NULL, answers TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE body (date TEXT PRIMARY KEY, weight_kg REAL NOT NULL) STRICT;
 
 CREATE TABLE source (
   id TEXT PRIMARY KEY,
@@ -66,3 +76,17 @@ CREATE TABLE source (
 
 CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 `;
+
+/** What brings an older file up to the next version, by the version it starts from. */
+export const upgrades: Record<number, string> = {
+  1: `
+ALTER TABLE plan_session ADD COLUMN plan_id TEXT;
+ALTER TABLE plan_session ADD COLUMN kind TEXT;
+ALTER TABLE plan_session ADD COLUMN exercises TEXT;
+CREATE TABLE plan (
+  id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
+  start TEXT NOT NULL, end TEXT NOT NULL, answers TEXT NOT NULL
+) STRICT;
+CREATE TABLE body (date TEXT PRIMARY KEY, weight_kg REAL NOT NULL) STRICT;
+`,
+};

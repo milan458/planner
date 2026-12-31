@@ -15,6 +15,7 @@ export type Settings = {
   goalName: string;
   goalDate: string;
   planWeeks: number;
+  heightCm: number | null;
 };
 
 export const defaults: Settings = {
@@ -28,6 +29,7 @@ export const defaults: Settings = {
   goalName: "",
   goalDate: "",
   planWeeks: 12,
+  heightCm: null,
 };
 
 export function readSettings(db: Db): Settings {

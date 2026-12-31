@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { setMode } from "./actions";
-import { Reconnect, SettingsForm, SyncButton } from "@/components/sources/Forms";
+import { disconnectAssistant, setMode } from "./actions";
+import { ConnectAssistant, Reconnect, SettingsForm, SyncButton } from "@/components/sources/Forms";
 import { Screen } from "@/components/shell/Screen";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { span12, span4, span8 } from "@/components/ui/spans";
+import { assistantIds, assistants } from "@/lib/assistant";
+import { readAssistant } from "@/lib/assistant/run";
 import { clock, daysBetween, hourOf, shortDate } from "@/lib/date";
 import { load } from "@/lib/server";
 import { sourceIds, sources, type SourceId } from "@/lib/sources";
@@ -35,6 +37,7 @@ export default function SourcesPage() {
         : (r.message ?? (stale ? "No new readings for over 36 hours. Open the brand’s phone app so the device uploads." : loading != null ? `Loading your history: ${loading}% so far.` : null));
     return { ...r, broken, urgent: broken || expiring, fix, warn: broken || expiring || stale || r.message != null };
   });
+  const helper = readAssistant();
   const attention = list.filter((r) => r.warn).length;
   const verdict = !rows.length ? "Nothing connected." : attention ? `${plural(attention, "source")} ${attention === 1 ? "needs" : "need"} a look.` : "All connected.";
   const fact = demo ? "These are sample readings." : rows.length ? "Everything stays on this computer." : "Pick your device below.";
@@ -95,6 +98,37 @@ export default function SourcesPage() {
             </Button>
           </form>
         )}
+      </Card>
+
+      <Card label="Assistant" note="Optional" className={span12}>
+        <div id="assistant" className="flex scroll-mt-20 flex-col gap-1">
+          <p className="max-w-[80ch]">Connect an AI you already use, to change a training plan in your own words. Dayline works without one.</p>
+          <p className="max-w-[80ch] text-[13px] text-mut">It is asked only when you press Ask on the Plan screen. It then gets that plan and what you wrote, never your name or your health readings. Its answers count toward your own plan or bill with that company.</p>
+        </div>
+        <ul className="flex flex-col">
+          {assistantIds.map((id) => (
+            <li key={id} className="grid grid-cols-[160px_1fr_auto] items-center gap-x-5 gap-y-2 border-t border-line py-3 first:border-0 max-phone:grid-cols-1">
+              <h3 className="num text-lg">{assistants[id].name}</h3>
+              <p className="max-w-[75ch] text-[13px] text-mut">
+                {assistants[id].how}
+                {helper?.id === id && helper.model ? ` Now using ${helper.model}.` : ""}
+              </p>
+              {helper?.id === id ? (
+                <form action={disconnectAssistant} className="flex items-center gap-2.5">
+                  <Chip tone="good">Connected</Chip>
+                  <Button type="submit" variant="ghost">
+                    Disconnect
+                  </Button>
+                </form>
+              ) : assistants[id].button ? (
+                <ConnectAssistant id={id} />
+              ) : (
+                <code className="font-mono text-xs text-cream">npm run connect {id}</code>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-mut">The last two need a key, so they are connected in a terminal, in the Dayline folder. The key is never typed into this page.</p>
       </Card>
     </Screen>
   );

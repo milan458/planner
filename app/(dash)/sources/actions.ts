@@ -3,10 +3,13 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { revalidatePath } from "next/cache";
+import { assistants, isAssistant } from "@/lib/assistant";
+import { connectAssistant as tryAssistant, readAssistant, saveAssistant } from "@/lib/assistant/run";
 import { realDb } from "@/lib/db";
 import { load } from "@/lib/server";
 import { parseSettings, writeSettings } from "@/lib/settings";
 import { isSource, sources } from "@/lib/sources";
+import { writeSecret } from "@/sync/secrets";
 
 export type Result = { ok: boolean; text: string } | null;
 
@@ -57,5 +60,22 @@ export async function saveSettings(_: Result, form: FormData): Promise<Result> {
 export async function setMode(form: FormData) {
   const value = form.get("mode") === "demo" ? "demo" : "real";
   realDb().upsert("setting", ["key"], { key: "mode", value });
+  revalidatePath("/", "layout");
+}
+
+export async function connectAssistant(_: Result, form: FormData): Promise<Result> {
+  const id = form.get("id");
+  if (!isAssistant(id) || !assistants[id].button) return null;
+  const wrong = await tryAssistant(id);
+  if (wrong) return { ok: false, text: wrong };
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Connected." };
+}
+
+/** Forgets the choice, and deletes the key when there is one. */
+export async function disconnectAssistant() {
+  const old = readAssistant();
+  saveAssistant(null);
+  if (old && !assistants[old.id].button) writeSecret(`assistant:${old.id}`, null);
   revalidatePath("/", "layout");
 }

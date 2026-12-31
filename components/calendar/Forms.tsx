@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
-import { deleteSession, deleteSet, saveSession, saveSet, type FormState } from "@/app/(dash)/calendar/actions";
+import { deleteSession, deleteSet, saveMove, saveSession, saveSet, type FormState } from "@/app/(dash)/calendar/actions";
 import { Button } from "@/components/ui/Button";
+import { MoveForm } from "@/components/plan/MoveForm";
 import { typeNames, workoutTypes } from "@/lib/data/types";
-import { weightUnit, type Units } from "@/lib/format";
+import { weight, weightUnit, type Units } from "@/lib/format";
 
 const start: FormState = { error: null, saved: 0 };
 
@@ -25,7 +26,7 @@ function Entry({ action, className, button, children }: { action: typeof saveSes
       }}
     >
       {children}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" disabled={busy} className="self-end">
         {button}
       </Button>
       <p role="status" className={state.error ? "col-span-full text-[13px] text-amber" : "sr-only"}>
@@ -77,5 +78,32 @@ export function RemoveButton({ kind, id, name }: { kind: "session" | "set"; id: 
         </svg>
       </button>
     </form>
+  );
+}
+
+export const MoveSession = ({ id, date, name }: { id: number; date: string; name: string }) => <MoveForm action={saveMove} id={String(id)} date={date} name={name} />;
+
+/** One exercise from the plan: what to aim for, and a form that already holds it. */
+export function LiftForm({ date, units, name, sets, reps, weightKg }: { date: string; units: Units; name: string; sets: number; reps: number; weightKg: number | null }) {
+  const unit = weightUnit(units);
+  const count = name.includes("seconds") ? "Seconds" : "Reps";
+  return (
+    <Entry action={saveSet} button="Log" className="grid grid-cols-[1fr_1fr_1.2fr_auto] gap-1.5">
+      <input type="hidden" name="date" value={date} />
+      <input type="hidden" name="exercise" value={name} />
+      {[
+        { key: "sets", label: "Sets", value: sets },
+        { key: "reps", label: count, value: reps },
+        { key: "weight", label: unit, value: weightKg ? weight(weightKg, units) : "" },
+      ].map((f) => (
+        <label key={f.key} className="flex flex-col gap-1 text-xs text-mut">
+          <span>
+            {f.label}
+            <span className="sr-only"> of {name}</span>
+          </span>
+          <input name={f.key} required={f.key !== "weight"} type="number" step={f.key === "weight" ? "any" : 1} min={f.key === "weight" ? 0 : 1} max={f.key === "weight" ? 1000 : 200} defaultValue={f.value} className="field px-3! text-sm" />
+        </label>
+      ))}
+    </Entry>
   );
 }

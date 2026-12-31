@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addSession, addSet, removeSession, removeSet } from "@/lib/data/plan";
+import { addSession, addSet, moveSession, removeSession, removeSet } from "@/lib/data/plan";
 import { load } from "@/lib/server";
 
 export type FormState = { error: string | null; saved: number };
@@ -28,4 +28,10 @@ export async function deleteSession(form: FormData) {
 export async function deleteSet(form: FormData) {
   removeSet(load().db, Number(form.get("id")));
   revalidatePath("/", "layout");
+}
+
+export async function saveMove(state: FormState, form: FormData): Promise<FormState> {
+  const error = moveSession(load().db, Number(form.get("id")), form.get("date"));
+  if (!error) revalidatePath("/", "layout");
+  return { error, saved: state.saved + (error ? 0 : 1) };
 }

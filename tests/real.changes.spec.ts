@@ -32,7 +32,7 @@ async function look(page: Page, label: string) {
   await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: tile }));
   for (const [size, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    for (const name of ["today", "check-in", "sleep", "training", "routes", "trends", "review", "calendar", "sources"]) {
+    for (const name of ["today", "check-in", "sleep", "body", "training", "plan", "routes", "trends", "review", "calendar", "sources"]) {
       const problems: string[] = [];
       const note = (m: { type(): string; text(): string }) => m.type() === "error" && problems.push(m.text());
       page.on("console", note);

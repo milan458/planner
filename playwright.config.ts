@@ -18,7 +18,8 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/today`,
     timeout: 180_000,
     // A throwaway home, so tests never see or touch your own data.
-    env: { DAYLINE_DEMO: "1", DAYLINE_HOME: home },
+    // The plan tests stand in for a model on this computer, on a port of their own.
+    env: { DAYLINE_DEMO: "1", DAYLINE_HOME: home, DAYLINE_LOCAL_AI: `http://127.0.0.1:${port + 500}/v1` },
   },
   projects: [
     { name: "desktop", testIgnore: /\.changes\./, use: { viewport: { width: 1440, height: 900 } } },

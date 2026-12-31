@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PlanForm, RemoveButton, SetForm } from "@/components/calendar/Forms";
+import { LiftForm, MoveSession, PlanForm, RemoveButton, SetForm } from "@/components/calendar/Forms";
 import { LineChart } from "@/components/charts/LineChart";
 import { RouteMap } from "@/components/routes/RouteMap";
 import { Screen } from "@/components/shell/Screen";
@@ -14,6 +14,8 @@ import { readRoute } from "@/lib/data/routes";
 import { addMonths, clock, hourOf, isDate, longDate, monthDay, monthName, monthStart } from "@/lib/date";
 import { distance, hm, weight, weightUnit } from "@/lib/format";
 import { dataset, load } from "@/lib/server";
+import { lastSets } from "@/lib/plans/store";
+import { aim } from "@/lib/plans/strength";
 import { calendarView, dayItems, monthSpan, type CellItem } from "@/lib/views/calendar";
 import { paceSegments, runStats } from "@/lib/views/route";
 
@@ -43,7 +45,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const missed = dayItems(picked, now.date, [], plan, units).some((i) => i.state === "missed");
   const route = done.flatMap((w) => (w.hasRoute ? [{ w, points: readRoute(db, w) }] : [])).find((r) => r.points.length > 1);
   const sets = readSets(db, picked);
-  const strengthDay = sets.length > 0 || done.some((w) => w.type === "strength") || open.some((p) => p.type === "strength");
+  // What the plan asks for, until it is logged.
+  const lifts = plan.filter((p) => p.date === picked).flatMap((p) => p.exercises ?? []);
+  const last = lastSets(db, lifts.map((e) => e.name), picked);
+  const logged = new Set(sets.map((s) => s.exercise.toLowerCase()));
+  const strengthDay = lifts.length > 0 || sets.length > 0 || done.some((w) => w.type === "strength") || open.some((p) => p.type === "strength");
   const { thisMonth, lastMonth, lastName } = v.distance;
   const length = Math.max(thisMonth.length, lastMonth.length, 28);
   const pad = (list: number[]) => Array.from({ length }, (_, i) => list[i] ?? null);
@@ -146,6 +152,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 {[missed ? "Not done" : p.time == null ? "Planned" : `Planned for ${clock(p.time)}`, p.distanceM ? `${distance(p.distanceM, units)} ${units}` : null, p.durationS ? hm(p.durationS / 60) : null].filter(Boolean).join(" · ")}
               </p>
               {p.note && <p className="mt-1 text-[13px]">{p.note}</p>}
+              <MoveSession key={p.date} id={p.id} date={p.date} name={p.title} />
             </div>
             <RemoveButton kind="session" id={p.id} name={p.title} />
           </section>
@@ -161,6 +168,24 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <RemoveButton kind="set" id={s.id} name={s.exercise} />
               </div>
             ))}
+            {lifts.filter((e) => !logged.has(e.name.toLowerCase())).map((e) => {
+              const a = aim(e, last.get(e.name), picked, units);
+              return (
+                <details key={e.name} className="group border-b border-line pb-1">
+                  <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg">
+                    <span className="font-medium">{e.name.replace(", seconds", "")}</span>
+                    <span className="ml-auto text-right text-mut tabular-nums">
+                      {e.sets} × {a.reps}
+                      {e.name.includes("seconds") ? " s" : ""}
+                      {a.weightKg ? ` · ${weight(a.weightKg, units)} ${weightUnit(units)}` : ""}
+                    </span>
+                    <i aria-hidden="true" className="px-2 text-xl text-mut not-italic transition-transform group-open:rotate-45">+</i>
+                  </summary>
+                  <p className="pb-2 text-[13px] text-mut">{a.why}</p>
+                  <LiftForm date={picked} units={units} name={e.name} sets={e.sets} reps={a.reps} weightKg={a.weightKg} />
+                </details>
+              );
+            })}
             <SetForm key={picked} date={picked} units={units} />
           </section>
         )}

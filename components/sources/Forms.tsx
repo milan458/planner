@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
-import { reconnect, saveSettings, syncNow, type Result } from "@/app/(dash)/sources/actions";
+import { connectAssistant, reconnect, saveSettings, syncNow, type Result } from "@/app/(dash)/sources/actions";
 import { Button } from "@/components/ui/Button";
+import { assistants, type AssistantId } from "@/lib/assistant";
 import type { Settings } from "@/lib/settings";
 import { GARMIN_KEY_PAGE, sources, type SourceId } from "@/lib/sources";
 
@@ -50,6 +51,19 @@ export function Reconnect({ id, urgent }: { id: SourceId; urgent: boolean }) {
         </Button>
       </div>
       <Note result={result} busy={busy && "Working…"} />
+    </form>
+  );
+}
+
+export function ConnectAssistant({ id }: { id: AssistantId }) {
+  const [result, submit, busy] = useActionState(connectAssistant, null);
+  return (
+    <form action={submit} className="flex max-w-[340px] flex-col items-end gap-1.5 max-phone:items-start">
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variant="ghost" disabled={busy}>
+        Connect<span className="sr-only"> {assistants[id].name}</span>
+      </Button>
+      <Note result={result} busy={busy && "Trying it. This can take a minute."} />
     </form>
   );
 }

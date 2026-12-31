@@ -41,6 +41,29 @@ It loads your last 12 months, then shows the last 3 days so you can compare them
 - **Review** sums up a week: what stood out, planned against done, and one thing to try. It opens on the last finished week, or on Sunday, the one ending that day.
 - **Check-in** has a row of days at the top. Pick one to see it, or to fill in a day you forgot, up to a year back.
 
+## Plan and body
+
+- **Plan** builds a running plan, a strength plan, or both from a few questions. You see every session first. Nothing goes on your Calendar until you press **Use this plan**.
+- On the **Calendar**, a strength day lists its exercises. Log what you did, and the next weights follow from it. Any session can be moved or removed.
+- After missed sessions or poor sleep, Plan offers an easier week. You decide.
+- **Body** keeps your weight and works out your BMI. You type the weight in, since no scale is read yet.
+
+Plans are general advice, not medical advice.
+
+## Add an assistant (optional)
+
+An AI you already use can change a plan in your own words, such as "I am away next week". Dayline works fully without one. Choose one on the **Sources** screen, or type one of these in the Dayline folder:
+
+| Command | Uses |
+| --- | --- |
+| `npm run connect claude` | The Claude Code app, signed in on this computer |
+| `npm run connect codex` | The Codex app, signed in on this computer |
+| `npm run connect local` | A model in Ollama or LM Studio. Nothing leaves your computer. Pick one with `npm run connect local -- --model NAME` |
+| `npm run connect gemini` | A key from Google AI Studio |
+| `npm run connect other` | Any service with an OpenAI-style address |
+
+It is asked only when you press **Ask** on the Plan screen. It gets the plan and what you wrote, and the screen shows the exact text. It never gets your name or your health readings. Dayline checks every change and refuses unsafe ones, and you see the result before you use it. [How each one is connected](docs/assistant.md).
+
 ## Let it run by itself
 
 ```bash

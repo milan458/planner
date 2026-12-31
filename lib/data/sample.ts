@@ -7,7 +7,7 @@ import { writeSettings, defaults } from "@/lib/settings";
 import { trackDistances } from "@/lib/route";
 import type { WorkoutType } from "./types";
 
-export const SAMPLE_VERSION = "5";
+export const SAMPLE_VERSION = "6";
 export const SAMPLE_TODAY = "2026-12-30";
 export const SAMPLE_HOUR = 14 + 20 / 60;
 
@@ -110,9 +110,9 @@ export function seedSample(db: Db, { sleepMean = PAST_SLEEP_MEAN, lastWeek = LAS
   const next = noise(7);
 
   db.transaction(() => {
-    for (const t of ["route_point", "workout", "daily", "sleep", "strength_set", "checkin", "plan_session", "source", "setting"])
+    for (const t of ["route_point", "workout", "daily", "sleep", "strength_set", "checkin", "plan_session", "plan", "body", "source", "setting"])
       db.run(`DELETE FROM ${t}`);
-    writeSettings(db, { ...defaults, mainSource: "garmin", goalName: "Half marathon", goalDate: "2027-03-21" });
+    writeSettings(db, { ...defaults, mainSource: "garmin", goalName: "Half marathon", goalDate: "2027-03-21", heightCm: 178 });
     db.upsert("source", ["id"], {
       id: "garmin", state: "connected", connected_at: `${EARLY}T09:00:00-05:00`,
       last_success: `${SAMPLE_TODAY}T14:20:00-05:00`, newest_reading: `${SAMPLE_TODAY}T14:05:00-05:00`, key_expiry: "2027-05-14",
@@ -214,6 +214,10 @@ export function seedSample(db: Db, { sleepMean = PAST_SLEEP_MEAN, lastWeek = LAS
         done ? `garmin:sample-${date}` : null,
       );
     }
+
+    // Weighed about once a week, with a few weeks missed.
+    for (let back = 176, i = 0; back >= 2; back -= 7, i++)
+      if (![6, 7, 15].includes(i)) db.run("INSERT INTO body (date, weight_kg) VALUES (?, ?)", addDays(SAMPLE_TODAY, -back), Math.round((74.6 - i * 0.09 + Math.sin(i * 1.7) * 0.35) * 10) / 10);
 
     db.upsert("checkin", ["date"], {
       date: SAMPLE_TODAY, water_ml: 1400, protein_g: 92, supplements: "[true,false,false,false]",

@@ -2,6 +2,8 @@ import { appendFileSync, existsSync, mkdirSync, renameSync, statSync } from "nod
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { addDays, clock, hourOf, longDate, toLocalIso } from "@/lib/date";
+import { assistantIds, assistants, GEMINI_KEY_PAGE, isAssistant, type AssistantId } from "@/lib/assistant";
+import { checkUrl, connectAssistant, saveAssistant, tryOut } from "@/lib/assistant/run";
 import { realDb } from "@/lib/db";
 import type { Db } from "@/lib/db/open";
 import { inHome } from "@/lib/db/paths";
@@ -16,6 +18,7 @@ import { isScheduled, schedule, unschedule } from "./schedule";
 import { connectFolder, dayFiles, likelyFolders } from "./sources/apple";
 import { connectCoros } from "./sources/coros";
 import { connectGarmin } from "./sources/garmin";
+import { readSecret, writeSecret } from "./secrets";
 import { connectWhoop, savedWhoopApp, WHOOP_APPS, WHOOP_REDIRECT } from "./sources/whoop";
 
 class Stop extends Error {}
@@ -26,6 +29,7 @@ const { positionals, values } = parseArgs({
     again: { type: "boolean" }, // from the dashboard: no questions, reuse what is saved or copied
     days: { type: "string" },
     folder: { type: "string" },
+    model: { type: "string" }, // for an assistant on this computer
   },
 });
 const [command, name] = positionals;
@@ -83,11 +87,54 @@ async function sync() {
   }
 }
 
+/** An assistant is optional: Dayline makes plans without one. */
+async function connectHelper(id: AssistantId) {
+  const info = assistants[id];
+  if (id === "claude" || id === "codex" || id === "local") {
+    say(`Trying ${info.name}. This can take a minute.`);
+    const wrong = await connectAssistant(id, values.model);
+    if (wrong) throw new Stop(wrong);
+  } else {
+    const owner = `assistant:${id}` as const;
+    const old = readSecret<object>(owner) ?? null;
+    let url: string | undefined;
+    let model: string | undefined;
+    if (id === "gemini") {
+      if (!values.again) {
+        say("1. Sign in on the page that opens and create an API key.\n2. Copy it.\n");
+        openPage(GEMINI_KEY_PAGE);
+        await ask("When it is copied, press Enter here. It will not be shown. ");
+      }
+      writeSecret(owner, { key: copied("the key") });
+    } else {
+      const address = checkUrl(await ask("The service’s address, usually ending in /v1: "));
+      if (typeof address === "string") throw new Stop(address);
+      url = address.href.replace(/\/+$/, "");
+      model = await ask("The name of the model: ");
+      if (!model) throw new Stop("A model name is needed. The service lists them.");
+      const needsKey = (await ask("Copy the key and press Enter here. If it needs none, type no. ")).toLowerCase() !== "no";
+      writeSecret(owner, needsKey ? { key: copied("the key"), url } : null);
+    }
+    const config = { id, url, model };
+    say("Trying it. This can take a minute.");
+    const wrong = await tryOut(config);
+    if (wrong) {
+      writeSecret(owner, old);
+      throw new Stop(wrong);
+    }
+    saveAssistant(config);
+  }
+  say(`${info.name} is connected. It is used only when you ask it something on the Plan screen${info.away ? `, and the plan and your words then go to ${info.goes}` : ". Nothing leaves this computer"}.`);
+}
+
 async function connect() {
+  if (isAssistant(name)) return connectHelper(name);
   if (!isSource(name)) {
     say("Choose what to connect:\n");
     for (const id of sourceIds) say(`  npm run connect ${id.padEnd(8)} ${sources[id].name}. ${sources[id].gives}`);
     say("\nOther bands: if yours can save to Apple Health on an iPhone, choose apple.");
+    say("\nOptional, to change plans in your own words:\n");
+    for (const id of assistantIds) say(`  npm run connect ${id.padEnd(8)} ${assistants[id].name}. ${assistants[id].how}`);
     return;
   }
   const db = realDb();

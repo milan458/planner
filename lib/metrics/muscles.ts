@@ -29,9 +29,10 @@ const byExercise: [RegExp, Share][] = [
   [/hip thrust|glute|bridge/i, { glutes: 1, hamstrings: 0.5 }],
   [/bench|push.?up|chest|fly/i, { chest: 1, arms: 0.5, shoulders: 0.5 }],
   [/pull.?up|chin.?up|row|pull.?down|\blat\b/i, { back: 1, arms: 0.6 }],
+  [/pullover|superman/i, { back: 1, shoulders: 0.3 }],
   [/overhead|shoulder|military|raise|\bohp\b/i, { shoulders: 1, arms: 0.5 }],
   [/curl|tricep|bicep|dip/i, { arms: 1 }],
-  [/plank|crunch|sit.?up|\babs?\b|core|twist/i, { core: 1 }],
+  [/plank|dead ?bug|crunch|sit.?up|\babs?\b|core|twist/i, { core: 1 }],
 ];
 
 /** Effort minutes per muscle for one workout. */

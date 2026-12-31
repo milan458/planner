@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { tile } from "./tile";
 
-const screens = ["today", "check-in", "sleep", "training", "routes", "trends", "review", "calendar", "sources"];
+const screens = ["today", "check-in", "sleep", "body", "training", "plan", "routes", "trends", "review", "calendar", "sources"];
 
 for (const name of screens) {
   test(`${name}: clean console, nothing off this computer, no sideways scroll`, async ({ page }, info) => {
@@ -72,9 +72,10 @@ for (const name of screens)
   test(`${name}: every control is at least 44 px tall`, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/${name}`);
+  // A tick box is as tall as the label around it, since that is what you press.
   // The map credit is a line of text with links in it, set by the map library.
   const controls = page.locator("a:not(.maplibregl-ctrl a), button:not(.maplibregl-ctrl button), select, input:not([type=hidden])");
-  for (const box of await controls.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
+  for (const box of await controls.evaluateAll((els) => els.map((el) => (el.matches("[type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect().height))) {
     expect(box).toBeGreaterThanOrEqual(43.9);
   }
 });

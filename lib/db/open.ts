@@ -1,5 +1,5 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { schema, SCHEMA_VERSION } from "./schema";
+import { schema, SCHEMA_VERSION, upgrades } from "./schema";
 
 export type Row = Record<string, SQLInputValue>;
 
@@ -15,6 +15,10 @@ export class Db {
         if (this.version() === 0) this.raw.exec(`${schema} PRAGMA user_version = ${SCHEMA_VERSION};`);
       });
     }
+    if (this.version() < SCHEMA_VERSION)
+      this.transaction(() => {
+        for (let v = this.version(); v < SCHEMA_VERSION; v++) this.raw.exec(`${upgrades[v]} PRAGMA user_version = ${v + 1};`);
+      });
     if (this.version() > SCHEMA_VERSION) throw new Error("This database was made by a newer version of Dayline.");
   }
 

@@ -29,9 +29,24 @@ export const screens: { href: string; label: string; icon: ReactNode }[] = [
     icon: <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z" />,
   },
   {
+    href: "/body",
+    label: "Body",
+    icon: (
+      <>
+        <rect x="2.5" y="2.5" width="11" height="11" rx="3" />
+        <path d="M5.2 7a4 4 0 0 1 5.6 0M8 7.6l1.2-1.9" />
+      </>
+    ),
+  },
+  {
     href: "/training",
     label: "Training",
     icon: <path d="M2 8h12M4 5v6M12 5v6M1.5 6.5v3M14.5 6.5v3" />,
+  },
+  {
+    href: "/plan",
+    label: "Plan",
+    icon: <path d="M3.5 14V2.5M3.5 3.2c3-1.6 5.5 1.6 9 0v6c-3.5 1.6-6-1.6-9 0" />,
   },
   {
     href: "/routes",

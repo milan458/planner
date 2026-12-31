@@ -1,9 +1,9 @@
 import { isDate } from "@/lib/date";
 import type { Db } from "@/lib/db/open";
 import { LB, metresPer, type Units } from "@/lib/format";
-import { typeNames, workoutTypes, type PlanSession, type StrengthSet, type Workout, type WorkoutType } from "./types";
+import { typeNames, workoutTypes, type Exercise, type PlanSession, type SessionKind, type StrengthSet, type Workout, type WorkoutType } from "./types";
 
-type Row = { id: number; date: string; time: number | null; type: WorkoutType; title: string; note: string | null; distance_m: number | null; duration_s: number | null; target_hr: number | null };
+type Row = { id: number; date: string; time: number | null; type: WorkoutType; title: string; note: string | null; distance_m: number | null; duration_s: number | null; target_hr: number | null; plan_id: string | null; kind: SessionKind | null; exercises: string | null };
 
 /** Planned sessions, each matched to the workout of the same type done that day. */
 export function readPlan(db: Db, from: string, to: string, workouts: Workout[]): PlanSession[] {
@@ -14,6 +14,7 @@ export function readPlan(db: Db, from: string, to: string, workouts: Workout[]):
     return {
       id: r.id, date: r.date, time: r.time, type: r.type, title: r.title, note: r.note,
       distanceM: r.distance_m, durationS: r.duration_s, targetHr: r.target_hr, workoutId: match?.id ?? null,
+      planId: r.plan_id, kind: r.kind, exercises: r.exercises ? (JSON.parse(r.exercises) as Exercise[]) : null,
     };
   });
 }
@@ -66,3 +67,10 @@ export function addSet(db: Db, form: FormData, units: Units): string | null {
 
 export const removeSession = (db: Db, id: number) => void db.run("DELETE FROM plan_session WHERE id = ?", id);
 export const removeSet = (db: Db, id: number) => void db.run("DELETE FROM strength_set WHERE id = ?", id);
+
+/** Moves a session to another day. Returns a sentence when it cannot. */
+export function moveSession(db: Db, id: number, date: unknown): string | null {
+  if (!isDate(date)) return "Pick a day to move it to.";
+  db.run("UPDATE plan_session SET date = ? WHERE id = ?", date, id);
+  return null;
+}
